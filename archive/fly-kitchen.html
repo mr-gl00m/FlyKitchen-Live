@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>FLYKITCHEN // lif emergent survival</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #07080e;
+    --panel: #0d1019;
+    --line: #1e2438;
+    --ink: #f1e4cf;
+    --dim: #6b7588;
+    --accent: #4affd4;
+    --accent2: #ffb24a;
+    --cool: #88ccff;
+    --red: #ff5544;
+    --hot: #ff6a2a;
+    --food: #ffd447;
+    --ok: #7fc76b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  body {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr 290px;
+    grid-template-rows: 40px 1fr 28px;
+    height: 100vh; gap: 1px;
+    background: var(--line);
+  }
+  header, footer, aside, main { background: var(--bg); }
+  header {
+    grid-column: 1 / -1;
+    display: flex; align-items: center;
+    padding: 0 14px; gap: 16px;
+    border-bottom: 1px solid var(--line);
+    text-transform: uppercase; letter-spacing: 0.15em; font-size: 11px;
+  }
+  header .logo { color: var(--accent); font-weight: 700; text-shadow: 0 0 12px rgba(74,255,212,0.4); }
+  header .logo::before { content: "●"; color: var(--hot); margin-right: 6px; animation: blink 1.4s infinite; }
+  @keyframes blink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.2; } }
+  header .sep { color: var(--dim); }
+  header .meta { color: var(--dim); }
+  header .meta b { color: var(--ink); font-weight: 400; }
+
+  aside { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+  aside.left { border-right: 1px solid var(--line); }
+  aside.right { border-left: 1px solid var(--line); }
+
+  .block h3 {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.2em;
+    color: var(--dim); margin: 0 0 8px 0; font-weight: 400;
+    border-bottom: 1px dashed var(--line); padding-bottom: 4px;
+  }
+  .stat { display: flex; justify-content: space-between; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--dim); }
+  .stat .v { color: var(--ink); }
+  .stat .v.good { color: var(--accent); }
+  .stat .v.food { color: var(--food); }
+  .stat .v.hot  { color: var(--hot); }
+  .stat .v.warn { color: var(--red); }
+
+  button {
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--line);
+    font-family: inherit; font-size: 11px; padding: 6px 10px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    cursor: pointer; transition: all 0.12s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  button.primary:hover { background: var(--accent); color: var(--bg); }
+  button.warn:hover { border-color: var(--red); color: var(--red); }
+  button.active { border-color: var(--accent); color: var(--accent); background: rgba(74,255,212,0.08); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button { flex: 1; min-width: 0; }
+
+  .slider { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .slider label { display: flex; justify-content: space-between; font-size: 10px; color: var(--dim);
+    text-transform: uppercase; letter-spacing: 0.1em; }
+  .slider label span { color: var(--ink); }
+  input[type="range"] { -webkit-appearance: none; appearance: none; background: var(--line); height: 2px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 10px; height: 14px; background: var(--accent); cursor: pointer; }
+  input[type="range"]::-moz-range-thumb { width: 10px; height: 14px; background: var(--accent); cursor: pointer; border: none; }
+
+  main { position: relative; overflow: hidden; }
+  #stage { display: block; width: 100%; height: 100%; }
+  .overlay {
+    position: absolute; top: 12px; left: 12px;
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--dim);
+    pointer-events: none; line-height: 1.8;
+  }
+  .overlay b { color: var(--ink); font-weight: 400; }
+  .overlay .gen { color: var(--accent); }
+  .overlay .food { color: var(--food); }
+  .overlay .hot  { color: var(--hot); }
+
+  .corner { position: absolute; width: 10px; height: 10px; border: 1px solid var(--dim); }
+  .corner.tl { top: 6px; left: 6px; border-right: none; border-bottom: none; }
+  .corner.tr { top: 6px; right: 6px; border-left: none; border-bottom: none; }
+  .corner.bl { bottom: 6px; left: 6px; border-right: none; border-top: none; }
+  .corner.br { bottom: 6px; right: 6px; border-left: none; border-top: none; }
+
+  .cam-controls { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; font-size: 10px; }
+  .cam-controls button { padding: 4px 8px; }
+
+  footer {
+    grid-column: 1 / -1;
+    display: flex; align-items: center;
+    padding: 0 14px; gap: 20px; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--dim); border-top: 1px solid var(--line);
+  }
+  footer .ok { color: var(--ok); }
+
+  .fitness-graph, .raster-canvas {
+    width: 100%; background: var(--panel); border: 1px solid var(--line);
+  }
+  .fitness-graph { height: 80px; }
+  .raster-canvas { height: 140px; }
+  .log {
+    height: 120px; overflow-y: auto; font-size: 10px;
+    background: var(--panel); border: 1px solid var(--line);
+    padding: 6px 8px; line-height: 1.5;
+  }
+  .log div { color: var(--dim); }
+  .log div b { color: var(--ink); font-weight: 400; }
+  .log div.hi b  { color: var(--accent); }
+  .log div.rec b { color: var(--accent2); }
+  .log div.dead b { color: var(--red); }
+
+  .legend { display: flex; gap: 10px; font-size: 10px; color: var(--dim);
+    text-transform: uppercase; letter-spacing: 0.1em; flex-wrap: wrap; }
+  .legend span::before { content: "■"; margin-right: 4px; }
+  .legend .leader::before { color: var(--accent); }
+  .legend .swarm::before  { color: var(--cool); }
+  .legend .apple::before  { color: var(--food); }
+  .legend .trash::before  { color: #6fb84a; }
+  .legend .stove::before  { color: var(--hot); }
+
+  .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--accent); font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.2em; z-index: 10; }
+  .loading.hidden { display: none; }
+  .loading::before { content: "▸ "; animation: blink 0.9s infinite; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">FLYKITCHEN</div>
+    <span class="sep">//</span>
+    <span class="meta">lif emergent survival &nbsp; <b>v0.1</b></span>
+    <span class="sep">//</span>
+    <span class="meta">subject: <b>musca-domestica-digitalis</b></span>
+    <span class="sep" style="margin-left:auto"></span>
+    <span class="meta" id="wallclock">00:00:00</span>
+  </header>
+
+  <aside class="left">
+    <div class="block">
+      <h3>Simulation</h3>
+      <div class="row">
+        <button class="primary" id="btnRun">Run</button>
+        <button id="btnPause">Pause</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="btnStep">Skip Gen</button>
+        <button class="warn" id="btnReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Evolution</h3>
+      <div class="slider">
+        <label>Population <span id="lblPop">20</span></label>
+        <input type="range" id="slPop" min="4" max="30" step="2" value="20" />
+      </div>
+      <div class="slider">
+        <label>Mutation Rate <span id="lblMut">0.12</span></label>
+        <input type="range" id="slMut" min="0.02" max="0.5" step="0.01" value="0.12" />
+      </div>
+      <div class="slider">
+        <label>Mut Strength <span id="lblMutS">0.35</span></label>
+        <input type="range" id="slMutS" min="0.05" max="1.0" step="0.05" value="0.35" />
+      </div>
+      <div class="slider">
+        <label>Trial (s) <span id="lblTrial">20</span></label>
+        <input type="range" id="slTrial" min="6" max="60" step="1" value="20" />
+      </div>
+      <div class="slider">
+        <label>Sim Speed <span id="lblSpeed">1×</span></label>
+        <input type="range" id="slSpeed" min="1" max="8" step="1" value="1" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Brain (LIF)</h3>
+      <div class="slider">
+        <label>Neurons <span id="lblN">60</span></label>
+        <input type="range" id="slN" min="20" max="160" step="4" value="60" />
+      </div>
+      <div class="slider">
+        <label>Conn Sparsity <span id="lblSp">0.30</span></label>
+        <input type="range" id="slSp" min="0.05" max="0.9" step="0.05" value="0.30" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>World</h3>
+      <div class="slider">
+        <label>Gravity <span id="lblG">3.0</span></label>
+        <input type="range" id="slG" min="0.5" max="9.8" step="0.1" value="3.0" />
+      </div>
+      <div class="slider">
+        <label>Stove On <span id="lblStove">true</span></label>
+        <input type="range" id="slStove" min="0" max="1" step="1" value="1" />
+      </div>
+      <div class="slider">
+        <label>Trash Freshness <span id="lblTrash">rotting</span></label>
+        <input type="range" id="slTrash" min="0" max="3" step="1" value="2" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Brain I/O</h3>
+      <div class="row">
+        <button id="btnExport">Export ★</button>
+        <button id="btnImport">Import</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="btnLoadAuto">Load Auto</button>
+        <button class="warn" id="btnClearAuto">Clear Auto</button>
+      </div>
+      <div class="stat" style="margin-top:6px"><span class="k">autosave</span><span class="v" id="sAutosave">—</span></div>
+      <input type="file" id="fileImport" accept=".json,application/json" style="display:none" />
+    </div>
+
+    <div class="block">
+      <h3>Legend</h3>
+      <div class="legend">
+        <span class="leader">leader</span>
+        <span class="swarm">swarm</span>
+        <span class="apple">apple</span>
+        <span class="trash">trash</span>
+        <span class="stove">stove</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="stage"></canvas>
+    <div class="overlay">
+      <div>gen <b class="gen" id="ovGen">0</b> &nbsp; trial <b id="ovTrial">0.00s</b></div>
+      <div>best <b id="ovBest">—</b> &nbsp; alive <b id="ovLive">0</b>/<b id="ovPop">0</b></div>
+      <div>leader <b class="food" id="ovBites">0</b>🍎 <b id="ovTrashHits">0</b>🗑 <b class="hot" id="ovBurn">0</b>🔥</div>
+    </div>
+    <div class="cam-controls">
+      <button id="btnCamFollow" class="active">follow</button>
+      <button id="btnCamRoom">room</button>
+      <button id="btnCamFree">free</button>
+    </div>
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="loading" id="loading">building kitchen…</div>
+  </main>
+
+  <aside class="right">
+    <div class="block">
+      <h3>Fitness (per gen)</h3>
+      <canvas class="fitness-graph" id="graph"></canvas>
+      <div class="stat"><span class="k">gen</span><span class="v" id="sGen">0</span></div>
+      <div class="stat"><span class="k">best all-time</span><span class="v good" id="sAllBest">0.00</span></div>
+      <div class="stat"><span class="k">best this gen</span><span class="v" id="sBest">0.00</span></div>
+      <div class="stat"><span class="k">mean</span><span class="v" id="sMean">0.00</span></div>
+      <div class="stat"><span class="k">stddev</span><span class="v" id="sStd">0.00</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Cohort Behavior</h3>
+      <div class="stat"><span class="k">apple bites (pop)</span><span class="v food" id="sBites">0</span></div>
+      <div class="stat"><span class="k">trash visits (pop)</span><span class="v" id="sTrash" style="color:#6fb84a">0</span></div>
+      <div class="stat"><span class="k">stove burns (pop)</span><span class="v hot" id="sBurn">0</span></div>
+      <div class="stat"><span class="k">mean survive</span><span class="v" id="sSurv">0.0s</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Spike Raster (leader)</h3>
+      <canvas class="raster-canvas" id="raster"></canvas>
+      <div class="stat"><span class="k">inputs</span><span class="v" id="sInputs">—</span></div>
+      <div class="stat"><span class="k">neurons</span><span class="v" id="sNeurons">—</span></div>
+      <div class="stat"><span class="k">synapses</span><span class="v" id="sSynapses">—</span></div>
+      <div class="stat"><span class="k">mean rate</span><span class="v" id="sRate">— Hz</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Event Log</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+
+  <footer>
+    <span class="ok">● ready</span>
+    <span>brain: lif · recurrent · 20-channel scent/heat/proprio</span>
+    <span>survival: energy tick · stove lethal · food replenishes</span>
+    <span style="margin-left:auto" id="fps">— fps</span>
+  </footer>
+</div>
+
+<script type="module">
+// =========================================================================
+//  FLYKITCHEN — LIF spiking brain, kitchen arena, survival fitness
+//  stimuli: apple (sweet scent, food), trash (decay scent, rich food),
+//           stove (heat, LETHAL at close range)
+//  sensing: per-stimulus normalized gradient + inv-distance intensity
+//  fitness: time survived + bites + trash visits
+// =========================================================================
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as CANNON from 'cannon-es';
+
+// ---------- config ----------
+const CFG = {
+  pop: 20,
+  mutRate: 0.12,
+  mutStrength: 0.35,
+  trialSec: 20,
+  simSpeed: 1,
+  N: 60,
+  sparsity: 0.30,
+  gravity: 3.0,
+  thrust: 0.6,          // per-axis motor magnitude (tuned low so flies can't tunnel walls)
+  biteRadius: 0.06,     // fly must be within 6cm (line of sight) for a bite
+  trashRadius: 0.20,    // trash scent reaches a bit farther
+  stoveLethalRadius: 0.12,
+  stoveWarmInner: 0.13,
+  stoveWarmOuter: 0.40, // 13–40cm around burner = cozy warmth that restores energy
+  stoveBurnTime: 0.25,  // seconds of lethal proximity before death
+  energyDrain: 0.06,    // passive metabolism per second (cold-blooded — starve without food or warmth)
+  warmRate: 0.05,       // energy/sec restored while in stove warm zone
+  spawnCount: 20,
+  phaseFreq: 4.0,
+  stoveOn: true,
+  trashFreshness: 2,    // 0..3 — how attractive (and how much energy it gives)
+};
+
+// ---------- random ----------
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// ---------- LIF net ----------
+// nIn input currents, N recurrent LIF neurons, first nOut are motor output readers
+// nOut = 6 (antagonistic pairs ±x, ±y, ±z)
+class LIFNet {
+  constructor(nIn, N, nOut, sparsity = 0.3) {
+    this.nIn = nIn; this.N = N; this.nOut = nOut; this.sparsity = sparsity;
+    this.W_in  = new Float32Array(nIn * N);
+    this.W_rec = new Float32Array(N * N);
+    this.v      = new Float32Array(N);
+    this.refrac = new Float32Array(N);
+    this.spikes = new Uint8Array(N);
+    this.rate   = new Float32Array(N);
+    this._I     = new Float32Array(N);
+    this.tau_v = 0.025;
+    this.tau_r = 0.060;
+    this.vThr  = 1.0;
+    this.refractoryDur = 0.003;
+    this.randomize();
+  }
+  randomize() {
+    const N = this.N, sp = this.sparsity;
+    for (let i = 0; i < this.W_in.length; i++) this.W_in[i] = gauss() * 1.1;
+    for (let i = 0; i < this.W_rec.length; i++)
+      this.W_rec[i] = Math.random() < sp ? gauss() * 0.45 : 0;
+    for (let n = 0; n < N; n++) this.W_rec[n * N + n] = 0;
+    this.v.fill(0); this.refrac.fill(0); this.spikes.fill(0); this.rate.fill(0);
+  }
+  resetState() { this.v.fill(0); this.refrac.fill(0); this.spikes.fill(0); this.rate.fill(0); }
+  step(inputs, dt) {
+    const N = this.N, nI = this.nIn;
+    const I = this._I;
+    for (let n = 0; n < N; n++) I[n] = 0;
+    for (let i = 0; i < nI; i++) {
+      const xi = inputs[i]; if (xi === 0) continue;
+      const row = i * N;
+      for (let n = 0; n < N; n++) I[n] += xi * this.W_in[row + n];
+    }
+    for (let src = 0; src < N; src++) {
+      if (!this.spikes[src]) continue;
+      const row = src * N;
+      for (let dst = 0; dst < N; dst++) I[dst] += this.W_rec[row + dst];
+    }
+    const alpha = dt / this.tau_v;
+    for (let n = 0; n < N; n++) this.spikes[n] = 0;
+    for (let n = 0; n < N; n++) {
+      if (this.refrac[n] > 0) { this.refrac[n] -= dt; this.v[n] = 0; continue; }
+      this.v[n] += (-this.v[n] + I[n]) * alpha;
+      if (this.v[n] >= this.vThr) {
+        this.spikes[n] = 1; this.v[n] = 0; this.refrac[n] = this.refractoryDur;
+      }
+    }
+    const beta = dt / this.tau_r;
+    for (let n = 0; n < N; n++) {
+      const emission = this.spikes[n] / Math.max(dt, 1e-4);
+      this.rate[n] += (emission - this.rate[n]) * beta;
+    }
+    const out = new Float32Array(this.nOut);
+    for (let o = 0; o < this.nOut; o++) out[o] = Math.min(1, this.rate[o] / 180);
+    return out;
+  }
+  clone() {
+    const c = new LIFNet(this.nIn, this.N, this.nOut, this.sparsity);
+    c.W_in.set(this.W_in); c.W_rec.set(this.W_rec);
+    return c;
+  }
+  mutate(rate, strength) {
+    for (let i = 0; i < this.W_in.length; i++)
+      if (Math.random() < rate) this.W_in[i] += gauss() * strength;
+    for (let i = 0; i < this.W_rec.length; i++) {
+      if (Math.random() < rate) {
+        if (this.W_rec[i] === 0) {
+          if (Math.random() < 0.25) this.W_rec[i] = gauss() * strength * 0.5;
+        } else {
+          this.W_rec[i] += gauss() * strength;
+          if (Math.random() < 0.02) this.W_rec[i] = 0;
+        }
+      }
+    }
+    for (let n = 0; n < this.N; n++) this.W_rec[n * this.N + n] = 0;
+  }
+  static crossover(a, b) {
+    const c = new LIFNet(a.nIn, a.N, a.nOut, a.sparsity);
+    for (let i = 0; i < a.W_in.length;  i++) c.W_in[i]  = Math.random() < 0.5 ? a.W_in[i]  : b.W_in[i];
+    for (let i = 0; i < a.W_rec.length; i++) c.W_rec[i] = Math.random() < 0.5 ? a.W_rec[i] : b.W_rec[i];
+    for (let n = 0; n < c.N; n++) c.W_rec[n * c.N + n] = 0;
+    return c;
+  }
+  totalSynapses() {
+    let k = 0;
+    for (let i = 0; i < this.W_rec.length; i++) if (this.W_rec[i] !== 0) k++;
+    return this.W_in.length + k;
+  }
+  meanRate() { let s = 0; for (let n = 0; n < this.N; n++) s += this.rate[n]; return s / this.N; }
+  toJSON() {
+    return { nIn: this.nIn, N: this.N, nOut: this.nOut, sparsity: this.sparsity,
+             W_in: Array.from(this.W_in), W_rec: Array.from(this.W_rec) };
+  }
+  static fromJSON(d) {
+    const n = new LIFNet(d.nIn, d.N, d.nOut, d.sparsity || 0.3);
+    n.W_in.set(d.W_in); n.W_rec.set(d.W_rec); return n;
+  }
+}
+
+// sensory input layout — 20 inputs
+// 0..2  : apple direction (normalized x/y/z)
+// 3     : apple scent intensity 1/(1+d²)
+// 4..6  : trash direction
+// 7     : trash scent intensity
+// 8..10 : stove direction
+// 11    : stove heat intensity
+// 12..14: own velocity x/y/z (scaled)
+// 15    : altitude (y) normalized
+// 16    : grounded flag (1 when resting on a surface)
+// 17    : energy (0..1)
+// 18    : sin(endogenous phase)
+// 19    : cos(endogenous phase)
+const N_IN = 20;
+const N_OUT = 6;
+
+// ---------- three.js scene ----------
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x07080e, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07080e, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(55, 1, 0.01, 100);
+camera.position.set(2.2, 1.8, 2.6);
+camera.lookAt(0, 0.85, 0);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0.85, 0);
+controls.minDistance = 0.2;
+controls.maxDistance = 12;
+
+// lighting — overhead kitchen lamp + warm ambient
+scene.add(new THREE.AmbientLight(0x39322a, 0.55));
+const hemi = new THREE.HemisphereLight(0xffd8aa, 0x22283a, 0.5);
+scene.add(hemi);
+const lamp = new THREE.DirectionalLight(0xfff0cc, 0.9);
+lamp.position.set(-1.5, 3.5, 1.2);
+lamp.castShadow = true;
+lamp.shadow.mapSize.set(1024, 1024);
+lamp.shadow.camera.left = -3;
+lamp.shadow.camera.right = 3;
+lamp.shadow.camera.top = 3;
+lamp.shadow.camera.bottom = -3;
+lamp.shadow.bias = -0.0005;
+scene.add(lamp);
+
+// visible "kitchen pendant lamp" (decorative)
+const pendantMat = new THREE.MeshStandardMaterial({ color: 0x888888, emissive: 0xffd9a3, emissiveIntensity: 1.2, roughness: 0.3 });
+const pendant = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10, 0, Math.PI*2, 0, Math.PI/2), pendantMat);
+pendant.rotation.x = Math.PI;
+pendant.position.set(0, 2.2, 0);
+scene.add(pendant);
+const pendantCord = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.005, 0.005, 0.25, 4),
+  new THREE.MeshBasicMaterial({ color: 0x222222 })
+);
+pendantCord.position.set(0, 2.36, 0);
+scene.add(pendantCord);
+
+// ---------- cannon physics world ----------
+const world = new CANNON.World();
+world.gravity.set(0, -CFG.gravity, 0);
+world.broadphase = new CANNON.SAPBroadphase(world);
+world.solver.iterations = 8;
+world.defaultContactMaterial.friction = 0.6;
+world.defaultContactMaterial.restitution = 0.05;
+
+const G_WORLD = 1;
+function flyGroupFor(i) { return (1 << ((i % 30) + 1)) >>> 0; }
+
+// ---------- kitchen build ----------
+// realistic-ish scale:
+//   floor 4m × 4m, ceiling at 2.5m, table 0.75m tall, apple 4cm, fly 1.5cm body
+const staticMeshes = []; // for cleanup / raycast line-of-sight
+const KITCHEN = {
+  table:   { pos: new THREE.Vector3(0.3, 0.75, 0.4), topR: 0.55 },
+  counter: { pos: new THREE.Vector3(-1.5, 0.45, -1.5), size: new THREE.Vector3(1.0, 0.9, 2.8) },
+  stove:   { pos: new THREE.Vector3(-1.5, 0.92, -0.5), burner: new THREE.Vector3(-1.5, 0.96, -0.5) },
+  trash:   { pos: new THREE.Vector3(1.6, 0.25, -1.7), rimY: 0.50 },
+};
+
+function addStaticBox(cx, cy, cz, hx, hy, hz, mat3, shadow = true) {
+  const shape = new CANNON.Box(new CANNON.Vec3(hx, hy, hz));
+  const body = new CANNON.Body({
+    mass: 0, shape,
+    position: new CANNON.Vec3(cx, cy, cz),
+    collisionFilterGroup: G_WORLD,
+    collisionFilterMask:  0xFFFF,
+  });
+  world.addBody(body);
+  const geo = new THREE.BoxGeometry(hx*2, hy*2, hz*2);
+  const m = new THREE.Mesh(geo, mat3);
+  m.position.set(cx, cy, cz);
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  scene.add(m);
+  staticMeshes.push(m);
+  return { body, mesh: m };
+}
+
+function addStaticCylinder(cx, cy, cz, r, h, mat3, shadow = true) {
+  const shape = new CANNON.Cylinder(r, r, h, 16);
+  const body = new CANNON.Body({
+    mass: 0, shape,
+    position: new CANNON.Vec3(cx, cy, cz),
+    collisionFilterGroup: G_WORLD,
+    collisionFilterMask:  0xFFFF,
+  });
+  world.addBody(body);
+  const geo = new THREE.CylinderGeometry(r, r, h, 24);
+  const m = new THREE.Mesh(geo, mat3);
+  m.position.set(cx, cy, cz);
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  scene.add(m);
+  staticMeshes.push(m);
+  return { body, mesh: m };
+}
+
+// materials
+const tileMat = (() => {
+  const size = 512, c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1a1e2a';
+  g.fillRect(0, 0, size, size);
+  g.strokeStyle = 'rgba(100, 120, 160, 0.22)';
+  g.lineWidth = 2;
+  const step = size / 8;
+  for (let i = 0; i <= 8; i++) {
+    g.beginPath();
+    g.moveTo(i * step, 0); g.lineTo(i * step, size);
+    g.moveTo(0, i * step); g.lineTo(size, i * step);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8, 8);
+  return new THREE.MeshStandardMaterial({ map: t, color: 0x1c2234, roughness: 0.92, metalness: 0.05 });
+})();
+const wallMat    = new THREE.MeshStandardMaterial({ color: 0x2b2320, roughness: 0.95, metalness: 0.02 });
+const counterMat = new THREE.MeshStandardMaterial({ color: 0x38322a, roughness: 0.6, metalness: 0.35, emissive: 0x0c0a08, emissiveIntensity: 0.15 });
+const woodMat    = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.75, metalness: 0.1, emissive: 0x1a0e06, emissiveIntensity: 0.2 });
+const trashMat   = new THREE.MeshStandardMaterial({ color: 0x222226, roughness: 0.6, metalness: 0.5, emissive: 0x050a02, emissiveIntensity: 0.1 });
+
+// floor
+const floorBody = new CANNON.Body({
+  mass: 0, shape: new CANNON.Plane(),
+  collisionFilterGroup: G_WORLD, collisionFilterMask: 0xFFFF,
+});
+floorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1,0,0), -Math.PI/2);
+world.addBody(floorBody);
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), tileMat);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.receiveShadow = true;
+scene.add(floorMesh);
+staticMeshes.push(floorMesh);
+
+// ceiling
+addStaticBox(0, 2.5, 0, 4, 0.15, 4, new THREE.MeshStandardMaterial({ color: 0x0c0e18, roughness: 1, metalness: 0 }), false);
+
+// perimeter walls (thick enough that a fly at 15 m/s max can't tunnel in one 1/60s step)
+addStaticBox( 0, 1.25, -2, 4,   1.25, 0.25, wallMat, false);  // back
+addStaticBox(-2, 1.25,  0, 0.25, 1.25, 2,   wallMat, false);  // left
+addStaticBox( 2, 1.25,  0, 0.25, 1.25, 2,   wallMat, false);  // right
+
+// invisible front wall — physics only, so the camera can still see in but flies
+// can't escape out the open side into the void.
+{
+  const shape = new CANNON.Box(new CANNON.Vec3(4, 1.25, 0.25));
+  const body = new CANNON.Body({
+    mass: 0, shape,
+    position: new CANNON.Vec3(0, 1.25, 2),
+    collisionFilterGroup: G_WORLD,
+    collisionFilterMask:  0xFFFF,
+  });
+  world.addBody(body);
+}
+
+// counter: one block along back-left
+const counter = KITCHEN.counter;
+addStaticBox(counter.pos.x, counter.pos.y, counter.pos.z,
+             counter.size.x/2, counter.size.y/2, counter.size.z/2, counterMat, true);
+
+// stovetop: darker metallic square on top of the counter
+const stoveTop = addStaticBox(
+  KITCHEN.stove.pos.x, KITCHEN.stove.pos.y, KITCHEN.stove.pos.z,
+  0.30, 0.02, 0.30,
+  new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.35, metalness: 0.85, emissive: 0x0a0404 }),
+  true
+);
+
+// four burner circles (flat discs on stove surface)
+const burnerColdMat = new THREE.MeshStandardMaterial({ color: 0x121218, roughness: 0.3, metalness: 0.8 });
+const burnerLitMat  = new THREE.MeshStandardMaterial({
+  color: 0x18050a, emissive: 0xff3515, emissiveIntensity: 1.6,
+  roughness: 0.3, metalness: 0.6,
+});
+const burnerPositions = [
+  { x: -0.15, z: -0.15, lit: true  },
+  { x:  0.15, z: -0.15, lit: false },
+  { x: -0.15, z:  0.15, lit: false },
+  { x:  0.15, z:  0.15, lit: false },
+];
+const burners = [];
+for (const bp of burnerPositions) {
+  const disc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.09, 0.01, 20),
+    (bp.lit ? burnerLitMat : burnerColdMat).clone()
+  );
+  disc.position.set(
+    KITCHEN.stove.pos.x + bp.x, KITCHEN.stove.pos.y + 0.025, KITCHEN.stove.pos.z + bp.z
+  );
+  scene.add(disc);
+  if (bp.lit) {
+    // inner coil ring
+    const coil = new THREE.Mesh(
+      new THREE.TorusGeometry(0.055, 0.012, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xff5a20 })
+    );
+    coil.rotation.x = Math.PI / 2;
+    coil.position.copy(disc.position);
+    coil.position.y += 0.005;
+    scene.add(coil);
+    // heat shimmer halo (transparent billboard)
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff6020, transparent: true, opacity: 0.08, depthWrite: false })
+    );
+    halo.position.copy(disc.position);
+    halo.position.y += 0.08;
+    scene.add(halo);
+    burners.push({ disc, coil, halo });
+  }
+}
+const stoveHotPos = new THREE.Vector3(
+  KITCHEN.stove.pos.x + burnerPositions[0].x,
+  KITCHEN.stove.pos.y + 0.04,
+  KITCHEN.stove.pos.z + burnerPositions[0].z
+);
+
+// table: round wooden top on 4 legs
+const table = KITCHEN.table;
+addStaticCylinder(table.pos.x, table.pos.y, table.pos.z, table.topR, 0.04, woodMat, true);
+const legMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.85, metalness: 0.1 });
+for (let a of [-1, 1]) for (let b of [-1, 1]) {
+  addStaticCylinder(
+    table.pos.x + a * table.topR * 0.7,
+    table.pos.y * 0.5,
+    table.pos.z + b * table.topR * 0.7,
+    0.035, table.pos.y - 0.02, legMat, true
+  );
+}
+// thin neon inlay on rim (aesthetic cue — "digital")
+const rimInlay = new THREE.Mesh(
+  new THREE.TorusGeometry(table.topR - 0.01, 0.006, 5, 40),
+  new THREE.MeshBasicMaterial({ color: 0x4affd4 })
+);
+rimInlay.position.set(table.pos.x, table.pos.y + 0.022, table.pos.z);
+rimInlay.rotation.x = Math.PI / 2;
+scene.add(rimInlay);
+
+// apple on table — not a physics body (fly shouldn't get stuck on it)
+const appleRoot = new THREE.Group();
+const applePos = new THREE.Vector3(table.pos.x, table.pos.y + 0.045, table.pos.z);
+appleRoot.position.copy(applePos);
+scene.add(appleRoot);
+{
+  const appleMat = new THREE.MeshStandardMaterial({
+    color: 0xe23a20, roughness: 0.4, metalness: 0.15,
+    emissive: 0xff6a2a, emissiveIntensity: 0.3,
+  });
+  const apple = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 14), appleMat);
+  apple.scale.set(1.0, 0.93, 1.0);
+  apple.castShadow = true;
+  appleRoot.add(apple);
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.003, 0.005, 0.02, 6),
+    new THREE.MeshStandardMaterial({ color: 0x3a2010 })
+  );
+  stem.position.y = 0.04;
+  appleRoot.add(stem);
+  const leaf = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.03, 0.014),
+    new THREE.MeshBasicMaterial({ color: 0x4fbf6e, side: THREE.DoubleSide })
+  );
+  leaf.position.set(0.014, 0.042, 0);
+  leaf.rotation.z = -0.5;
+  appleRoot.add(leaf);
+  // halo cue
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.08, 0.004, 6, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffd447, transparent: true, opacity: 0.55 })
+  );
+  halo.rotation.x = Math.PI / 2;
+  appleRoot.add(halo);
+  appleRoot._halo = halo;
+}
+
+// trash can — cylinder on floor with a dark open top
+const trash = KITCHEN.trash;
+addStaticCylinder(trash.pos.x, trash.pos.y, trash.pos.z, 0.15, 0.5, trashMat, true);
+// "banana peel / rot" inside rim — visible from above only via glow
+const trashRim = new THREE.Mesh(
+  new THREE.TorusGeometry(0.14, 0.008, 6, 30),
+  new THREE.MeshBasicMaterial({ color: 0x6fb84a })
+);
+trashRim.position.set(trash.pos.x, trash.rimY, trash.pos.z);
+trashRim.rotation.x = Math.PI / 2;
+scene.add(trashRim);
+const trashHalo = new THREE.Mesh(
+  new THREE.SphereGeometry(0.2, 10, 8),
+  new THREE.MeshBasicMaterial({ color: 0x6fb84a, transparent: true, opacity: 0.12, depthWrite: false })
+);
+trashHalo.position.set(trash.pos.x, trash.rimY + 0.1, trash.pos.z);
+scene.add(trashHalo);
+const trashPos = new THREE.Vector3(trash.pos.x, trash.rimY + 0.02, trash.pos.z);
+
+// ---------- fly ----------
+function makeFly(laneIdx) {
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const hue = (laneIdx * 0.137) % 1;
+  const bodyCol = new THREE.Color().setHSL(0.55 + 0.35 * hue, 0.45, 0.3);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyCol,
+    emissive: new THREE.Color(0x1a0808),
+    emissiveIntensity: 0.25,
+    roughness: 0.55, metalness: 0.25,
+  });
+  // body — tiny
+  const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), bodyMat);
+  bodyMesh.scale.set(1.4, 0.75, 0.75);
+  bodyMesh.castShadow = true;
+  group.add(bodyMesh);
+  // head
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.008, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0x201612, roughness: 0.5, metalness: 0.3 })
+  );
+  head.position.set(0.014, 0.002, 0);
+  group.add(head);
+  // eyes — red compound
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff3a20 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), eyeMat);
+  eyeL.position.set(0.016, 0.003, -0.006);
+  group.add(eyeL);
+  const eyeR = eyeL.clone();
+  eyeR.position.z = 0.006;
+  group.add(eyeR);
+  // wings
+  const wingMat = new THREE.MeshBasicMaterial({
+    color: 0xd8eaff, transparent: true, opacity: 0.3, side: THREE.DoubleSide,
+  });
+  const wingGeo = new THREE.PlaneGeometry(0.022, 0.012);
+  const wings = [];
+  for (let s = -1; s <= 1; s += 2) {
+    for (let f = 0; f < 2; f++) {
+      const w = new THREE.Mesh(wingGeo, wingMat.clone());
+      const pivot = new THREE.Group();
+      pivot.position.set(-0.003 + f * 0.005, 0.008, s * 0.007);
+      w.position.set(0, 0, s * 0.012);
+      pivot.add(w);
+      group.add(pivot);
+      wings.push({ pivot, mesh: w, side: s });
+    }
+  }
+  // tiny energy halo around body (visible hint of state)
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.017, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0x4affd4, transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  group.add(halo);
+
+  // physics body — small sphere
+  const pos = randomSpawnPoint();
+  const cGroup = flyGroupFor(laneIdx);
+  const pBody = new CANNON.Body({
+    mass: 0.08,
+    shape: new CANNON.Sphere(0.014),
+    position: pos,
+    linearDamping: 0.75,   // air drag + viscous damping; caps terminal velocity well below tunneling speed
+    angularDamping: 0.85,
+    collisionFilterGroup: cGroup,
+    collisionFilterMask:  G_WORLD,
+  });
+  world.addBody(pBody);
+
+  return {
+    group, bodyMesh, bodyMat, wings, halo,
+    pBody,
+    alive: true,
+    energy: 1.0,         // 0..1
+    bites: 0,
+    trashHits: 0,
+    burnExposure: 0,
+    deathReason: null,
+    deathTime: -1,
+    groundedTime: 0,
+    lastBiteT: -999,
+    lastTrashT: -999,
+    minDist: Infinity,
+  };
+}
+
+function randomSpawnPoint() {
+  const r = 0.6 + Math.random() * 0.8;
+  const a = Math.random() * Math.PI * 2;
+  return new CANNON.Vec3(Math.cos(a) * r, 1.5 + Math.random() * 0.5, Math.sin(a) * r);
+}
+
+function removeFly(fly) {
+  world.removeBody(fly.pBody);
+  scene.remove(fly.group);
+  fly.group.traverse(o => {
+    if (o.geometry) o.geometry.dispose?.();
+    if (o.material) {
+      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose?.());
+      else o.material.dispose?.();
+    }
+  });
+}
+
+// ---------- scent / heat sampling ----------
+const _tmpApple = new THREE.Vector3();
+const _tmpTrash = new THREE.Vector3();
+const _tmpStove = new THREE.Vector3();
+const _rayFrom = new CANNON.Vec3();
+const _rayTo   = new CANNON.Vec3();
+const _rayResult = new CANNON.RaycastResult();
+
+function sampleScent(pos) {
+  // returns { apple: {dx,dy,dz,intensity}, trash: {...}, stove: {...} }
+  const result = { apple: {}, trash: {}, stove: {} };
+  // apple
+  const ax = applePos.x - pos.x, ay = applePos.y - pos.y, az = applePos.z - pos.z;
+  const ad = Math.sqrt(ax*ax + ay*ay + az*az) + 1e-5;
+  result.apple.dx = ax / ad; result.apple.dy = ay / ad; result.apple.dz = az / ad;
+  result.apple.dist = ad;
+  result.apple.intensity = 1 / (1 + ad * ad);
+  // trash
+  const tx = trashPos.x - pos.x, ty = trashPos.y - pos.y, tz = trashPos.z - pos.z;
+  const td = Math.sqrt(tx*tx + ty*ty + tz*tz) + 1e-5;
+  result.trash.dx = tx / td; result.trash.dy = ty / td; result.trash.dz = tz / td;
+  result.trash.dist = td;
+  result.trash.intensity = (CFG.trashFreshness / 3) * (1 / (1 + td * td * 0.6));
+  // stove (only when lit)
+  const sx = stoveHotPos.x - pos.x, sy = stoveHotPos.y - pos.y, sz = stoveHotPos.z - pos.z;
+  const sd = Math.sqrt(sx*sx + sy*sy + sz*sz) + 1e-5;
+  result.stove.dx = sx / sd; result.stove.dy = sy / sd; result.stove.dz = sz / sd;
+  result.stove.dist = sd;
+  result.stove.intensity = CFG.stoveOn ? 1 / (1 + sd * sd * 0.4) : 0;
+  return result;
+}
+
+function hasLineOfSight(a, b) {
+  _rayFrom.set(a.x, a.y, a.z);
+  _rayTo.set(b.x, b.y, b.z);
+  _rayResult.reset();
+  world.raycastClosest(_rayFrom, _rayTo, {
+    collisionFilterMask: G_WORLD,
+    skipBackfaces: true,
+  }, _rayResult);
+  if (!_rayResult.hasHit) return true;
+  // if hit point is past the target (shouldn't with raycastClosest), accept
+  const dxFull = b.x - a.x, dyFull = b.y - a.y, dzFull = b.z - a.z;
+  const full = Math.sqrt(dxFull*dxFull + dyFull*dyFull + dzFull*dzFull);
+  return _rayResult.distance > full - 0.02;
+}
+
+function isGrounded(fly) {
+  // heuristic: low velocity + something below us via raycast (short downward probe)
+  const v = fly.pBody.velocity;
+  const vMag = Math.sqrt(v.x*v.x + v.y*v.y + v.z*v.z);
+  if (vMag > 0.18) return false;
+  _rayFrom.set(fly.pBody.position.x, fly.pBody.position.y, fly.pBody.position.z);
+  _rayTo.set(_rayFrom.x, _rayFrom.y - 0.04, _rayFrom.z);
+  _rayResult.reset();
+  world.raycastClosest(_rayFrom, _rayTo, {
+    collisionFilterMask: G_WORLD, skipBackfaces: true,
+  }, _rayResult);
+  return _rayResult.hasHit;
+}
+
+// ---------- sense / act ----------
+function sense(fly, phase) {
+  const p = fly.pBody.position;
+  const v = fly.pBody.velocity;
+  const scent = sampleScent(p);
+  const buf = new Float32Array(N_IN);
+  buf[0]  = clamp(scent.apple.dx, -1, 1);
+  buf[1]  = clamp(scent.apple.dy, -1, 1);
+  buf[2]  = clamp(scent.apple.dz, -1, 1);
+  buf[3]  = clamp(scent.apple.intensity, 0, 1);
+  buf[4]  = clamp(scent.trash.dx, -1, 1);
+  buf[5]  = clamp(scent.trash.dy, -1, 1);
+  buf[6]  = clamp(scent.trash.dz, -1, 1);
+  buf[7]  = clamp(scent.trash.intensity, 0, 1);
+  buf[8]  = clamp(scent.stove.dx, -1, 1);
+  buf[9]  = clamp(scent.stove.dy, -1, 1);
+  buf[10] = clamp(scent.stove.dz, -1, 1);
+  buf[11] = clamp(scent.stove.intensity, 0, 1);
+  buf[12] = clamp(v.x / 3, -1, 1);
+  buf[13] = clamp(v.y / 3, -1, 1);
+  buf[14] = clamp(v.z / 3, -1, 1);
+  buf[15] = clamp(p.y / 2.5, 0, 1);
+  buf[16] = fly._groundedFlag ? 1 : 0;
+  buf[17] = clamp(fly.energy, 0, 1);
+  buf[18] = Math.sin(phase);
+  buf[19] = Math.cos(phase);
+  // stash per-fly scent for evaluateStep to use (avoid recompute)
+  fly._scent = scent;
+  return buf;
+}
+
+function act(fly, outputs) {
+  const T = CFG.thrust;
+  const fx = (outputs[0] - outputs[1]) * T;
+  const fy = (outputs[2] - outputs[3]) * T;
+  const fz = (outputs[4] - outputs[5]) * T;
+  fly.pBody.applyForce(new CANNON.Vec3(fx, fy, fz), fly.pBody.position);
+}
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// ---------- population / GA ----------
+let population = [];
+let generation = 0;
+let trialTime = 0;
+let phaseT = 0;
+let running = false;
+let allTimeBest = 0;
+let history = [];
+let startedAt = Date.now();
+
+function spawnPop(fromNets) {
+  for (const ind of population) if (ind.fly) removeFly(ind.fly);
+  population = [];
+  for (let i = 0; i < CFG.pop; i++) {
+    const net = (fromNets && fromNets[i]) || new LIFNet(N_IN, CFG.N, N_OUT, CFG.sparsity);
+    net.resetState();
+    const fly = makeFly(i);
+    population.push({ net, fly, fitness: 0 });
+  }
+}
+
+function evaluateStep(dt) {
+  phaseT += dt * CFG.phaseFreq;
+  for (const ind of population) {
+    const fly = ind.fly;
+    if (!fly.alive) continue;
+
+    // compute grounded flag BEFORE sensing (input 16 reads it)
+    fly._groundedFlag = isGrounded(fly);
+    if (fly._groundedFlag) fly.groundedTime += dt; else fly.groundedTime = 0;
+
+    const inputs = sense(fly, phaseT);
+    const out = ind.net.step(inputs, dt);
+    act(fly, out);
+
+    // energy drain — cold-blooded metabolism. flies must find food or warmth or starve.
+    fly.energy -= CFG.energyDrain * dt;
+
+    // apple bite — require close proximity AND line of sight (prevents under-table cheating)
+    const a = fly._scent.apple;
+    if (a.dist < CFG.biteRadius && hasLineOfSight(fly.pBody.position, applePos)) {
+      fly.energy = Math.min(1, fly.energy + 0.6 * dt); // eating the apple replenishes
+      if (trialTime - fly.lastBiteT > 0.5) {
+        fly.bites++;
+        fly.lastBiteT = trialTime;
+      }
+    }
+    // trash visit — scent reaches down through the opening, but we require being at/above rim
+    const t = fly._scent.trash;
+    if (t.dist < CFG.trashRadius && fly.pBody.position.y > KITCHEN.trash.rimY - 0.05) {
+      const richness = 0.2 + CFG.trashFreshness * 0.25;
+      fly.energy = Math.min(1, fly.energy + richness * dt);
+      if (trialTime - fly.lastTrashT > 0.5) {
+        fly.trashHits++;
+        fly.lastTrashT = trialTime;
+      }
+    }
+    // stove — three zones: lethal (burns), warm (restores energy), none
+    const s = fly._scent.stove;
+    if (CFG.stoveOn && s.dist < CFG.stoveLethalRadius) {
+      fly.burnExposure += dt;
+      if (fly.burnExposure >= CFG.stoveBurnTime) {
+        killFly(fly, 'burned');
+        continue;
+      }
+    } else if (CFG.stoveOn && s.dist < CFG.stoveWarmOuter) {
+      // cozy heat — cold-blooded flies can sustain themselves just being near the burner
+      fly.energy = Math.min(1, fly.energy + CFG.warmRate * dt);
+      fly.warmTime = (fly.warmTime || 0) + dt;
+      fly.burnExposure = Math.max(0, fly.burnExposure - dt * 0.5);
+    } else {
+      fly.burnExposure = Math.max(0, fly.burnExposure - dt * 0.5);
+    }
+    // starvation
+    if (fly.energy <= 0) {
+      killFly(fly, 'starved');
+      continue;
+    }
+    // out-of-world safety
+    const p = fly.pBody.position;
+    if (p.y < -1 || Math.abs(p.x) > 5 || Math.abs(p.z) > 5) {
+      killFly(fly, 'lost');
+      continue;
+    }
+
+    // track closest-ever to apple for fitness
+    if (a.dist < fly.minDist) fly.minDist = a.dist;
+  }
+}
+
+function killFly(fly, reason) {
+  fly.alive = false;
+  fly.deathReason = reason;
+  fly.deathTime = trialTime;
+  // leave body in-world; physics keeps falling with gravity
+}
+
+function finalizeGen() {
+  for (const ind of population) {
+    const f = ind.fly;
+    // fitness: survival time (strong), food (moderate), warmth (small — keeps flies alive), exploration
+    const survivalT = f.alive ? CFG.trialSec : (f.deathTime > 0 ? f.deathTime : 0);
+    const burnedPenalty = f.deathReason === 'burned' ? -2.0 : 0;
+    const explore = Math.max(0, 3 - f.minDist) * 0.3;
+    const warmth = (f.warmTime || 0) * 0.4;
+    ind.fitness = survivalT + f.bites * 2.5 + f.trashHits * 2.0 + warmth + explore + burnedPenalty;
+  }
+  population.sort((a, b) => b.fitness - a.fitness);
+
+  const best = population[0].fitness;
+  const mean = population.reduce((s, p) => s + p.fitness, 0) / population.length;
+  const variance = population.reduce((s, p) => s + (p.fitness - mean) ** 2, 0) / population.length;
+  const std = Math.sqrt(variance);
+  const newRecord = best > allTimeBest;
+  if (newRecord) allTimeBest = best;
+
+  // cohort stats
+  let totalBites = 0, totalTrash = 0, totalBurn = 0, totalSurv = 0;
+  for (const ind of population) {
+    totalBites += ind.fly.bites;
+    totalTrash += ind.fly.trashHits;
+    if (ind.fly.deathReason === 'burned') totalBurn++;
+    totalSurv += ind.fly.alive ? CFG.trialSec : (ind.fly.deathTime > 0 ? ind.fly.deathTime : 0);
+  }
+  const meanSurv = totalSurv / population.length;
+
+  logLine(
+    `gen ${generation}: best <b>${best.toFixed(1)}</b> · bites <b>${totalBites}</b>🍎 trash <b>${totalTrash}</b>🗑 burn <b>${totalBurn}</b>🔥 surv <b>${meanSurv.toFixed(1)}s</b>`,
+    newRecord ? 'rec' : (totalBurn > population.length * 0.5 ? 'dead' : 'hi')
+  );
+
+  history.push({ gen: generation, best, mean, std });
+  if (history.length > 120) history.shift();
+
+  document.getElementById('sBest').textContent    = best.toFixed(2);
+  document.getElementById('sMean').textContent    = mean.toFixed(2);
+  document.getElementById('sStd').textContent     = std.toFixed(2);
+  document.getElementById('sAllBest').textContent = allTimeBest.toFixed(2);
+  document.getElementById('sGen').textContent     = generation;
+  document.getElementById('sBites').textContent   = totalBites;
+  document.getElementById('sTrash').textContent   = totalTrash;
+  document.getElementById('sBurn').textContent    = totalBurn;
+  document.getElementById('sSurv').textContent    = meanSurv.toFixed(1) + 's';
+  drawGraph();
+
+  autosaveChampion();
+
+  // breed
+  const nextNets = [];
+  nextNets.push(population[0].net.clone());
+  nextNets.push(population[1].net.clone());
+  while (nextNets.length < CFG.pop) {
+    const a = tournament(3), b = tournament(3);
+    const child = LIFNet.crossover(a.net, b.net);
+    child.mutate(CFG.mutRate, CFG.mutStrength);
+    nextNets.push(child);
+  }
+  generation++;
+  trialTime = 0;
+  phaseT = 0;
+  spawnPop(nextNets);
+}
+
+function tournament(k) {
+  let best = null;
+  for (let i = 0; i < k; i++) {
+    const c = population[Math.floor(Math.random() * population.length)];
+    if (!best || c.fitness > best.fitness) best = c;
+  }
+  return best;
+}
+
+// ---------- graph ----------
+const graphCanvas = document.getElementById('graph');
+const gctx = graphCanvas.getContext('2d');
+function drawGraph() {
+  const w = graphCanvas.width  = graphCanvas.clientWidth * devicePixelRatio;
+  const h = graphCanvas.height = graphCanvas.clientHeight * devicePixelRatio;
+  gctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = graphCanvas.clientWidth, H = graphCanvas.clientHeight;
+  gctx.clearRect(0, 0, W, H);
+  if (history.length < 2) return;
+  const maxV = Math.max(...history.map(h => h.best), CFG.trialSec * 0.5);
+  gctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  for (let y = 0; y < 4; y++) {
+    gctx.beginPath(); gctx.moveTo(0, y * H / 4); gctx.lineTo(W, y * H / 4); gctx.stroke();
+  }
+  gctx.strokeStyle = '#6b7588';
+  gctx.beginPath();
+  history.forEach((p, i) => {
+    const x = (i / Math.max(1, history.length - 1)) * W;
+    const y = H - (p.mean / maxV) * H;
+    i === 0 ? gctx.moveTo(x, y) : gctx.lineTo(x, y);
+  });
+  gctx.stroke();
+  gctx.strokeStyle = '#4affd4';
+  gctx.lineWidth = 1.5;
+  gctx.beginPath();
+  history.forEach((p, i) => {
+    const x = (i / Math.max(1, history.length - 1)) * W;
+    const y = H - (p.best / maxV) * H;
+    i === 0 ? gctx.moveTo(x, y) : gctx.lineTo(x, y);
+  });
+  gctx.stroke();
+  gctx.lineWidth = 1;
+}
+
+// ---------- raster ----------
+const rasterCanvas = document.getElementById('raster');
+const rctx = rasterCanvas.getContext('2d');
+const RASTER_WINDOW = 2.0;
+let rasterEvents = [];
+function pushRaster(neuron, t) { rasterEvents.push({ t, neuron }); }
+function pruneRaster(now) {
+  const cutoff = now - RASTER_WINDOW;
+  let i = 0;
+  while (i < rasterEvents.length && rasterEvents[i].t < cutoff) i++;
+  if (i > 0) rasterEvents = rasterEvents.slice(i);
+}
+function drawRaster(now, N) {
+  const w = rasterCanvas.width  = rasterCanvas.clientWidth * devicePixelRatio;
+  const h = rasterCanvas.height = rasterCanvas.clientHeight * devicePixelRatio;
+  rctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = rasterCanvas.clientWidth, H = rasterCanvas.clientHeight;
+  rctx.clearRect(0, 0, W, H);
+  rctx.fillStyle = 'rgba(74,255,212,0.06)';
+  rctx.fillRect(0, 0, W, (N_OUT / N) * H);
+  rctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  rctx.beginPath();
+  rctx.moveTo(0, (N_OUT / N) * H); rctx.lineTo(W, (N_OUT / N) * H);
+  rctx.stroke();
+  const start = now - RASTER_WINDOW;
+  for (const ev of rasterEvents) {
+    const x = ((ev.t - start) / RASTER_WINDOW) * W;
+    const y = (ev.neuron / N) * H;
+    rctx.fillStyle = ev.neuron < N_OUT ? '#4affd4' : '#88ccff';
+    rctx.fillRect(x, y, 1.2, 1.2);
+  }
+  rctx.fillStyle = '#6b7588';
+  rctx.font = '9px "JetBrains Mono", monospace';
+  rctx.fillText('motor', 4, 10);
+  rctx.fillText('interneuron', 4, (N_OUT / N) * H + 10);
+}
+
+// ---------- visual sync ----------
+function pickLeader() {
+  let leader = null;
+  let bestScore = -Infinity;
+  for (const ind of population) {
+    if (!ind.fly.alive) continue;
+    const score = ind.fly.bites * 10 + ind.fly.trashHits * 7 + ind.fly.energy * 3;
+    if (score > bestScore) { bestScore = score; leader = ind; }
+  }
+  return leader;
+}
+
+function syncVisuals(dt) {
+  const leader = pickLeader();
+  const now = performance.now() / 1000;
+
+  for (const ind of population) {
+    const fly = ind.fly;
+    const b = fly.pBody;
+    fly.group.position.set(b.position.x, b.position.y, b.position.z);
+    // orient toward velocity direction
+    const vx = b.velocity.x, vy = b.velocity.y, vz = b.velocity.z;
+    const vLen = Math.sqrt(vx*vx + vy*vy + vz*vz);
+    if (vLen > 0.05) {
+      const yaw = Math.atan2(-vz, vx);
+      const pitch = Math.atan2(vy, Math.sqrt(vx*vx + vz*vz));
+      fly.group.rotation.set(0, yaw, pitch * 0.3);
+    }
+    // wings: flap fast in air, slow/stop when grounded or dead
+    let flapRate;
+    if (!fly.alive) flapRate = 0;
+    else if (fly._groundedFlag && vLen < 0.05) flapRate = 3;  // idle slow
+    else flapRate = 55 + Math.min(40, vLen * 30);
+    const flap = Math.sin(now * flapRate * 2 * Math.PI * 0.05);
+    for (const w of fly.wings) w.pivot.rotation.x = flap * w.side * 0.6;
+
+    // body glow = leader cyan, wounded red (low energy), dead dim
+    const isLeader = ind === leader;
+    let emisTarget;
+    let emisColor;
+    if (!fly.alive) { emisTarget = 0.05; emisColor = 0x200808; }
+    else if (fly.burnExposure > 0.05) { emisTarget = 0.9; emisColor = 0xff4010; }
+    else if (fly.energy < 0.3) { emisTarget = 0.6; emisColor = 0x994020; }
+    else if (isLeader) { emisTarget = 0.9; emisColor = 0x4affd4; }
+    else { emisTarget = 0.3; emisColor = 0x1a0808; }
+    fly.bodyMat.emissiveIntensity += (emisTarget - fly.bodyMat.emissiveIntensity) * 0.08;
+    fly.bodyMat.emissive.setHex(emisColor);
+    // halo shows energy
+    fly.halo.material.opacity = fly.alive ? Math.max(0, 0.25 - fly.energy * 0.22) : 0;
+  }
+
+  // apple halo pulse
+  if (appleRoot._halo) {
+    appleRoot._halo.scale.setScalar(1 + Math.sin(now * 3) * 0.08);
+    appleRoot._halo.material.opacity = 0.4 + Math.sin(now * 3) * 0.12;
+  }
+
+  // raster — leader's spikes
+  if (leader) {
+    const sp = leader.net.spikes;
+    for (let n = 0; n < leader.net.N; n++) if (sp[n]) pushRaster(n, now);
+    pruneRaster(now);
+    drawRaster(now, leader.net.N);
+    document.getElementById('sInputs').textContent   = leader.net.nIn;
+    document.getElementById('sNeurons').textContent  = leader.net.N;
+    document.getElementById('sSynapses').textContent = leader.net.totalSynapses();
+    document.getElementById('sRate').textContent     = leader.net.meanRate().toFixed(1) + ' Hz';
+  }
+}
+
+// ---------- camera ----------
+const CAM = { mode: 'follow' };
+const camTarget = new THREE.Vector3(0, 0.85, 0);
+const camDesired = new THREE.Vector3();
+function updateCamera(dt) {
+  const leader = pickLeader();
+  const focus = leader
+    ? new THREE.Vector3(leader.fly.pBody.position.x, leader.fly.pBody.position.y, leader.fly.pBody.position.z)
+    : new THREE.Vector3(0, 0.85, 0);
+  camTarget.lerp(focus, 0.05);
+  controls.target.copy(camTarget);
+
+  if (CAM.mode === 'follow') {
+    camDesired.set(camTarget.x + 0.35, camTarget.y + 0.15, camTarget.z + 0.35);
+    camera.position.lerp(camDesired, 0.03);
+  } else if (CAM.mode === 'room') {
+    camDesired.set(2.2, 1.8, 2.6);
+    camera.position.lerp(camDesired, 0.05);
+    controls.target.lerp(new THREE.Vector3(0, 0.85, 0), 0.05);
+  }
+  controls.update();
+}
+
+// ---------- main loop ----------
+let lastT = performance.now();
+let fpsSmoothed = 60;
+const FIXED_STEP = 1 / 60;
+let accumulator = 0;
+
+function loop(now) {
+  const rawDt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  fpsSmoothed = fpsSmoothed * 0.9 + (1 / Math.max(rawDt, 0.001)) * 0.1;
+  document.getElementById('fps').textContent = fpsSmoothed.toFixed(0) + ' fps';
+
+  if (running) {
+    const speedMul = CFG.simSpeed;
+    accumulator += rawDt * speedMul;
+    let steps = 0;
+    while (accumulator >= FIXED_STEP && steps < 10) {
+      evaluateStep(FIXED_STEP);
+      world.step(FIXED_STEP);
+      trialTime += FIXED_STEP;
+      accumulator -= FIXED_STEP;
+      steps++;
+      if (trialTime >= CFG.trialSec) {
+        finalizeGen();
+        accumulator = 0;
+        break;
+      }
+      // early termination: if the whole cohort is dead, skip ahead to the next generation
+      let anyAlive = false;
+      for (const ind of population) if (ind.fly.alive) { anyAlive = true; break; }
+      if (!anyAlive) {
+        finalizeGen();
+        accumulator = 0;
+        break;
+      }
+    }
+  }
+
+  syncVisuals(rawDt);
+  updateCamera(rawDt);
+
+  const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+  const hh = String(Math.floor(elapsed/3600)).padStart(2,'0');
+  const mm = String(Math.floor(elapsed/60) % 60).padStart(2,'0');
+  const ss = String(elapsed % 60).padStart(2,'0');
+  document.getElementById('wallclock').textContent = `${hh}:${mm}:${ss}`;
+
+  let alive = 0;
+  let leader = pickLeader();
+  for (const ind of population) if (ind.fly.alive) alive++;
+  document.getElementById('ovGen').textContent   = generation;
+  document.getElementById('ovTrial').textContent = trialTime.toFixed(2) + 's';
+  document.getElementById('ovLive').textContent  = alive;
+  document.getElementById('ovPop').textContent   = population.length;
+  document.getElementById('ovBest').textContent  = leader ? (leader.fly.bites * 2.5 + leader.fly.trashHits * 2 + trialTime).toFixed(1) : '—';
+  document.getElementById('ovBites').textContent = leader ? leader.fly.bites : 0;
+  document.getElementById('ovTrashHits').textContent = leader ? leader.fly.trashHits : 0;
+  document.getElementById('ovBurn').textContent  = leader ? leader.fly.burnExposure.toFixed(2) : '0';
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---------- log ----------
+const logEl = document.getElementById('log');
+function logLine(html, cls) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  const t = new Date();
+  const ts = t.toTimeString().slice(0, 8);
+  d.innerHTML = `<span style="color:#3f4458">[${ts}]</span> ${html}`;
+  logEl.appendChild(d);
+  while (logEl.children.length > 80) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ---------- reset ----------
+function reset(fresh = true) {
+  if (fresh) {
+    generation = 0;
+    history = [];
+    allTimeBest = 0;
+    rasterEvents = [];
+    logLine('reset · fresh cohort · kitchen primed');
+  }
+  trialTime = 0;
+  phaseT = 0;
+  spawnPop(null);
+  drawGraph();
+}
+
+// ---------- resize ----------
+function resize() {
+  const main = document.querySelector('main');
+  const w = main.clientWidth, h = main.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(document.querySelector('main'));
+resize();
+
+// ---------- wiring ----------
+document.getElementById('btnRun').addEventListener('click', () => { running = true; logLine('running…'); });
+document.getElementById('btnPause').addEventListener('click', () => { running = false; logLine('paused'); });
+document.getElementById('btnStep').addEventListener('click', () => { if (population.length) finalizeGen(); });
+document.getElementById('btnReset').addEventListener('click', () => reset(true));
+
+function bindSlider(id, lblId, key, fmt) {
+  const el = document.getElementById(id);
+  const lbl = document.getElementById(lblId);
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value); CFG[key] = v;
+    lbl.textContent = fmt ? fmt(v) : v;
+  });
+}
+bindSlider('slMut',   'lblMut',   'mutRate',     v => v.toFixed(2));
+bindSlider('slMutS',  'lblMutS',  'mutStrength', v => v.toFixed(2));
+bindSlider('slTrial', 'lblTrial', 'trialSec');
+bindSlider('slSpeed', 'lblSpeed', 'simSpeed',    v => v.toFixed(0) + '×');
+document.getElementById('slPop').addEventListener('input', e => {
+  CFG.pop = parseInt(e.target.value);
+  document.getElementById('lblPop').textContent = CFG.pop;
+  reset(true);
+});
+document.getElementById('slN').addEventListener('input', e => {
+  CFG.N = parseInt(e.target.value);
+  document.getElementById('lblN').textContent = CFG.N;
+  reset(true);
+});
+document.getElementById('slSp').addEventListener('input', e => {
+  CFG.sparsity = parseFloat(e.target.value);
+  document.getElementById('lblSp').textContent = CFG.sparsity.toFixed(2);
+  reset(true);
+});
+document.getElementById('slG').addEventListener('input', e => {
+  CFG.gravity = parseFloat(e.target.value);
+  document.getElementById('lblG').textContent = CFG.gravity.toFixed(1);
+  world.gravity.set(0, -CFG.gravity, 0);
+});
+document.getElementById('slStove').addEventListener('input', e => {
+  CFG.stoveOn = !!parseInt(e.target.value);
+  document.getElementById('lblStove').textContent = CFG.stoveOn ? 'true' : 'false';
+  for (const b of burners) {
+    b.coil.visible = CFG.stoveOn;
+    b.halo.visible = CFG.stoveOn;
+    b.disc.material.emissiveIntensity = CFG.stoveOn ? 1.6 : 0;
+  }
+});
+document.getElementById('slTrash').addEventListener('input', e => {
+  CFG.trashFreshness = parseInt(e.target.value);
+  const labels = ['empty', 'stale', 'rotting', 'foul'];
+  document.getElementById('lblTrash').textContent = labels[CFG.trashFreshness];
+  trashHalo.material.opacity = 0.03 + CFG.trashFreshness * 0.04;
+});
+
+// camera
+const camBtns = {
+  follow: document.getElementById('btnCamFollow'),
+  room:   document.getElementById('btnCamRoom'),
+  free:   document.getElementById('btnCamFree'),
+};
+function setCam(mode) {
+  CAM.mode = mode;
+  for (const k in camBtns) camBtns[k].classList.toggle('active', k === mode);
+}
+camBtns.follow.addEventListener('click', () => setCam('follow'));
+camBtns.room.addEventListener('click',   () => setCam('room'));
+camBtns.free.addEventListener('click',   () => setCam('free'));
+
+// ---------- brain I/O ----------
+function autosaveKey() { return `flykitchen_champion_N${CFG.N}_sp${CFG.sparsity.toFixed(2)}`; }
+function buildChampionPayload() {
+  const best = population[0];
+  return {
+    type: 'flykitchen-brain', version: 1,
+    timestamp: new Date().toISOString(),
+    generation, fitness: best.fitness, allTimeBest,
+    N: CFG.N, sparsity: CFG.sparsity,
+    net: best.net.toJSON(),
+  };
+}
+function seedFromNet(net, meta) {
+  const nets = [net.clone()];
+  for (let i = 1; i < CFG.pop; i++) {
+    const c = net.clone();
+    c.mutate(CFG.mutRate, CFG.mutStrength * 0.5);
+    nets.push(c);
+  }
+  generation  = (meta && meta.generation)  || 0;
+  allTimeBest = (meta && meta.allTimeBest) || (meta && meta.fitness) || 0;
+  trialTime = 0; phaseT = 0;
+  spawnPop(nets);
+  drawGraph();
+  document.getElementById('sAllBest').textContent = allTimeBest.toFixed(2);
+  document.getElementById('sGen').textContent = generation;
+}
+function exportChampion() {
+  if (!population.length) { logLine('nothing to export yet'); return; }
+  const pop = [...population].sort((a,b) => b.fitness - a.fitness);
+  const saved = population[0]; population[0] = pop[0];
+  const payload = buildChampionPayload();
+  population[0] = saved;
+  const bestScore = Math.max(payload.fitness || 0, payload.allTimeBest || 0);
+  const name = `flykitchen-brain-N${CFG.N}-gen${generation}-fit${bestScore.toFixed(1)}.json`;
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  logLine(`exported <b>${name}</b>`, 'hi');
+}
+async function importChampion(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (data.type !== 'flykitchen-brain') throw new Error('not a flykitchen brain file');
+    if (!data.net || !data.net.W_in) throw new Error('malformed net');
+    if (typeof data.N === 'number' && data.N !== CFG.N) {
+      CFG.N = data.N;
+      document.getElementById('slN').value = data.N;
+      document.getElementById('lblN').textContent = data.N;
+    }
+    if (typeof data.sparsity === 'number') {
+      CFG.sparsity = data.sparsity;
+      document.getElementById('slSp').value = data.sparsity;
+      document.getElementById('lblSp').textContent = data.sparsity.toFixed(2);
+    }
+    const net = LIFNet.fromJSON(data.net);
+    seedFromNet(net, data);
+    logLine(`imported · gen <b>${data.generation||0}</b> fit <b>${(data.fitness||0).toFixed(2)}</b>`, 'rec');
+    updateAutosaveLabel();
+  } catch (e) { logLine(`import failed · ${e.message}`, 'hi'); }
+}
+function autosaveChampion() {
+  try { localStorage.setItem(autosaveKey(), JSON.stringify(buildChampionPayload())); updateAutosaveLabel(); } catch (e) {}
+}
+function loadAutosave() {
+  try {
+    const raw = localStorage.getItem(autosaveKey());
+    if (!raw) { logLine('no autosave for this brain shape'); return; }
+    const data = JSON.parse(raw);
+    const net = LIFNet.fromJSON(data.net);
+    seedFromNet(net, data);
+    logLine(`autosave loaded · gen <b>${data.generation}</b> fit <b>${data.fitness.toFixed(2)}</b>`, 'rec');
+  } catch (e) { logLine(`autosave load failed · ${e.message}`, 'hi'); }
+}
+function clearAutosave() {
+  try { localStorage.removeItem(autosaveKey()); } catch (e) {}
+  logLine('autosave cleared'); updateAutosaveLabel();
+}
+function updateAutosaveLabel() {
+  const el = document.getElementById('sAutosave');
+  try {
+    const raw = localStorage.getItem(autosaveKey());
+    if (!raw) { el.textContent = '—'; return; }
+    const data = JSON.parse(raw);
+    el.textContent = `g${data.generation} · ${data.fitness.toFixed(1)}`;
+  } catch (e) { el.textContent = '—'; }
+}
+document.getElementById('btnExport').addEventListener('click', exportChampion);
+document.getElementById('btnImport').addEventListener('click', () => document.getElementById('fileImport').click());
+document.getElementById('fileImport').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) importChampion(f); e.target.value = '';
+});
+document.getElementById('btnLoadAuto').addEventListener('click', loadAutosave);
+document.getElementById('btnClearAuto').addEventListener('click', clearAutosave);
+
+// ---------- init ----------
+logLine('booted · kitchen loaded · stove <b>ON</b> · apple on table · trash rotting');
+logLine('press <b>run</b> · watch the raster for spiking activity');
+reset(true);
+updateAutosaveLabel();
+document.getElementById('loading').classList.add('hidden');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

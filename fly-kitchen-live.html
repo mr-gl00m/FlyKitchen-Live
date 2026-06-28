@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>FLYKITCHEN-LIVE // viewer (python backend)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #07080e;
+    --panel: #0d1019;
+    --line: #1e2438;
+    --ink: #f1e4cf;
+    --dim: #6b7588;
+    --accent: #4affd4;
+    --accent2: #ffb24a;
+    --cool: #88ccff;
+    --red: #ff5544;
+    --hot: #ff6a2a;
+    --food: #ffd447;
+    --ok: #7fc76b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: 'JetBrains Mono','Fira Code','Courier New',monospace; font-size:13px; overflow:hidden; }
+  body { background-image: linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px); background-size: 24px 24px; }
+  .app { display:grid; grid-template-columns:280px 1fr 290px; grid-template-rows:40px 1fr 28px;
+    height:100vh; gap:1px; background: var(--line); }
+  header,footer,aside,main { background: var(--bg); }
+  header { grid-column:1/-1; display:flex; align-items:center; padding:0 14px; gap:16px;
+    border-bottom:1px solid var(--line); text-transform:uppercase; letter-spacing:0.15em; font-size:11px; }
+  header .logo { color: var(--accent); font-weight:700; text-shadow: 0 0 12px rgba(74,255,212,0.4); }
+  header .logo::before { content:"●"; color: var(--accent2); margin-right:6px; animation: blink 1.4s infinite; }
+  @keyframes blink { 0%,60%{opacity:1;} 61%,100%{opacity:0.2;} }
+  header .sep { color: var(--dim); }
+  header .meta { color: var(--dim); }
+  header .meta b { color: var(--ink); font-weight:400; }
+  header .conn { color: var(--red); }
+  header .conn.ok { color: var(--ok); }
+  aside { padding:14px; overflow-y:auto; display:flex; flex-direction:column; gap:16px; }
+  aside.left { border-right:1px solid var(--line); }
+  aside.right { border-left:1px solid var(--line); }
+  .block h3 { font-size:10px; text-transform:uppercase; letter-spacing:0.2em;
+    color: var(--dim); margin:0 0 8px 0; font-weight:400; border-bottom:1px dashed var(--line); padding-bottom:4px; }
+  .stat { display:flex; justify-content:space-between; padding:3px 0; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--dim); }
+  .stat .v { color: var(--ink); }
+  .stat .v.good { color: var(--accent); }
+  .stat .v.food { color: var(--food); }
+  .stat .v.hot { color: var(--hot); }
+  button { background:transparent; color: var(--ink); border:1px solid var(--line);
+    font-family: inherit; font-size:11px; padding:6px 10px; text-transform:uppercase;
+    letter-spacing:0.1em; cursor:pointer; transition: all 0.12s; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  button.primary:hover { background: var(--accent); color: var(--bg); }
+  button.warn:hover { border-color: var(--red); color: var(--red); }
+  button.active { border-color: var(--accent); color: var(--accent); background: rgba(74,255,212,0.08); }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  .row button { flex:1; min-width:0; }
+  .slider { display:flex; flex-direction:column; gap:4px; margin-bottom:6px; }
+  .slider label { display:flex; justify-content:space-between; font-size:10px; color: var(--dim);
+    text-transform:uppercase; letter-spacing:0.1em; }
+  .slider label span { color: var(--ink); }
+  input[type="range"] { -webkit-appearance:none; appearance:none; background: var(--line); height:2px; outline:none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:10px; height:14px; background: var(--accent); cursor:pointer; }
+  input[type="range"]::-moz-range-thumb { width:10px; height:14px; background: var(--accent); cursor:pointer; border:none; }
+  main { position:relative; overflow:hidden; }
+  #stage { display:block; width:100%; height:100%; }
+  .overlay { position:absolute; top:12px; left:12px; font-size:10px; text-transform:uppercase;
+    letter-spacing:0.15em; color: var(--dim); pointer-events:none; line-height:1.8; }
+  .overlay b { color: var(--ink); font-weight:400; }
+  .overlay .gen { color: var(--accent); }
+  .overlay .food { color: var(--food); }
+  .overlay .hot { color: var(--hot); }
+  .corner { position:absolute; width:10px; height:10px; border:1px solid var(--dim); }
+  .corner.tl{top:6px;left:6px;border-right:none;border-bottom:none;}
+  .corner.tr{top:6px;right:6px;border-left:none;border-bottom:none;}
+  .corner.bl{bottom:6px;left:6px;border-right:none;border-top:none;}
+  .corner.br{bottom:6px;right:6px;border-left:none;border-top:none;}
+  .cam-controls { position:absolute; top:12px; right:12px; display:flex; gap:4px; font-size:10px; }
+  .cam-controls button { padding:4px 8px; }
+  footer { grid-column:1/-1; display:flex; align-items:center; padding:0 14px; gap:20px;
+    font-size:10px; text-transform:uppercase; letter-spacing:0.15em; color: var(--dim); border-top:1px solid var(--line); }
+  footer .ok { color: var(--ok); }
+  .fitness-graph,.raster-canvas { width:100%; background: var(--panel); border:1px solid var(--line); }
+  .fitness-graph { height:80px; }
+  .raster-canvas { height:140px; }
+  .log { height:120px; overflow-y:auto; font-size:10px; background: var(--panel); border:1px solid var(--line); padding:6px 8px; line-height:1.5; }
+  .log div { color: var(--dim); }
+  .log div b { color: var(--ink); font-weight:400; }
+  .log div.hi b { color: var(--accent); }
+  .log div.rec b { color: var(--accent2); }
+  .log div.dead b { color: var(--red); }
+  .legend { display:flex; gap:10px; font-size:10px; color: var(--dim); text-transform:uppercase; letter-spacing:0.1em; flex-wrap:wrap; }
+  .legend span::before { content:"■"; margin-right:4px; }
+  .legend .leader::before { color: var(--accent); }
+  .legend .swarm::before { color: var(--cool); }
+  .legend .apple::before { color: var(--food); }
+  .legend .trash::before { color: #6fb84a; }
+  .legend .stove::before { color: var(--hot); }
+  .disconnect-overlay { position: absolute; inset: 0; display:flex; align-items:center; justify-content:center;
+    background: rgba(7,8,14,0.92); color: var(--red); font-size:12px; text-transform:uppercase;
+    letter-spacing:0.2em; z-index:10; flex-direction:column; gap:12px; }
+  .disconnect-overlay.hidden { display:none; }
+  .disconnect-overlay .hint { color: var(--dim); font-size:10px; max-width:400px; text-align:center; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">FLYKITCHEN-LIVE</div>
+    <span class="sep">//</span>
+    <span class="meta">python backend · mujoco · <b>v0.1</b></span>
+    <span class="sep">//</span>
+    <span class="meta conn" id="connStatus">DISCONNECTED</span>
+    <span class="sep" style="margin-left:auto"></span>
+    <span class="meta">sim-fps <b id="simFps">—</b></span>
+  </header>
+
+  <aside class="left">
+    <div class="block">
+      <h3>Simulation</h3>
+      <div class="row">
+        <button class="primary" id="btnRun">Run</button>
+        <button id="btnPause">Pause</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="btnStep">Skip Gen</button>
+        <button class="warn" id="btnReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Evolution</h3>
+      <div class="slider">
+        <label>Population <span id="lblPop">20</span></label>
+        <input type="range" id="slPop" min="4" max="30" step="2" value="20" />
+      </div>
+      <div class="slider">
+        <label>Mutation Rate <span id="lblMut">0.12</span></label>
+        <input type="range" id="slMut" min="0.02" max="0.5" step="0.01" value="0.12" />
+      </div>
+      <div class="slider">
+        <label>Mut Strength <span id="lblMutS">0.35</span></label>
+        <input type="range" id="slMutS" min="0.05" max="1.0" step="0.05" value="0.35" />
+      </div>
+      <div class="slider">
+        <label>Trial (s) <span id="lblTrial">20</span></label>
+        <input type="range" id="slTrial" min="6" max="60" step="1" value="20" />
+      </div>
+      <div class="slider">
+        <label>Sim Speed <span id="lblSpeed">2×</span></label>
+        <input type="range" id="slSpeed" min="1" max="40" step="1" value="2" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>World</h3>
+      <div class="slider">
+        <label>Gravity <span id="lblG">3.0</span></label>
+        <input type="range" id="slG" min="0.5" max="9.8" step="0.1" value="3.0" />
+      </div>
+      <div class="slider">
+        <label>Stove On <span id="lblStove">true</span></label>
+        <input type="range" id="slStove" min="0" max="1" step="1" value="1" />
+      </div>
+      <div class="slider">
+        <label>Trash Freshness <span id="lblTrash">rotting</span></label>
+        <input type="range" id="slTrash" min="0" max="3" step="1" value="2" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Brain I/O</h3>
+      <div class="row">
+        <button id="btnExport">Export ★</button>
+      </div>
+      <div style="font-size:9px; color: var(--dim); margin-top: 4px; line-height: 1.4;">
+        writes to tests/ folder via python backend
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Legend</h3>
+      <div class="legend">
+        <span class="leader">leader</span>
+        <span class="swarm">swarm</span>
+        <span class="apple">apple</span>
+        <span class="trash">trash</span>
+        <span class="stove">stove</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="stage"></canvas>
+    <div class="overlay">
+      <div>gen <b class="gen" id="ovGen">0</b> &nbsp; trial <b id="ovTrial">0.00s</b></div>
+      <div>all-time best <b class="food" id="ovBest">—</b> &nbsp; alive <b id="ovLive">0</b>/<b id="ovPop">0</b></div>
+      <div>leader <b class="food" id="ovBites">0</b>🍎 <b id="ovTrashHits">0</b>🗑 <b class="hot" id="ovBurn">0.00</b>🔥 <b id="ovEnergy">1.00</b>⚡</div>
+    </div>
+    <div class="cam-controls">
+      <button id="btnCamFollow" class="active">follow</button>
+      <button id="btnCamRoom">room</button>
+      <button id="btnCamFree">free</button>
+    </div>
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="disconnect-overlay" id="disconnectOverlay">
+      <div>NO CONNECTION TO TRAINER</div>
+      <div class="hint">start the python backend:<br><br>
+        <code style="color:#f1e4cf;">conda activate decipede</code><br>
+        <code style="color:#f1e4cf;">python train_fly.py</code><br><br>
+        auto-reconnecting…</div>
+    </div>
+  </main>
+
+  <aside class="right">
+    <div class="block">
+      <h3>Fitness (per gen)</h3>
+      <canvas class="fitness-graph" id="graph"></canvas>
+      <div class="stat"><span class="k">gen</span><span class="v" id="sGen">0</span></div>
+      <div class="stat"><span class="k">best all-time</span><span class="v good" id="sAllBest">0.00</span></div>
+      <div class="stat"><span class="k">last gen best</span><span class="v" id="sBest">0.00</span></div>
+      <div class="stat"><span class="k">mean</span><span class="v" id="sMean">0.00</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Cohort Behavior (last gen)</h3>
+      <div class="stat"><span class="k">apple bites</span><span class="v food" id="sBites">0</span></div>
+      <div class="stat"><span class="k">trash visits</span><span class="v" id="sTrash" style="color:#6fb84a">0</span></div>
+      <div class="stat"><span class="k">stove burns</span><span class="v hot" id="sBurn">0</span></div>
+      <div class="stat"><span class="k">mean survive</span><span class="v" id="sSurv">0.0s</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Spike Raster (leader)</h3>
+      <canvas class="raster-canvas" id="raster"></canvas>
+      <div class="stat"><span class="k">inputs</span><span class="v" id="sInputs">—</span></div>
+      <div class="stat"><span class="k">neurons</span><span class="v" id="sNeurons">—</span></div>
+      <div class="stat"><span class="k">synapses</span><span class="v" id="sSynapses">—</span></div>
+      <div class="stat"><span class="k">mean rate</span><span class="v" id="sRate">— Hz</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Event Log</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+
+  <footer>
+    <span class="ok">● viewer ready</span>
+    <span>backend: mujoco + vectorized lif + ga</span>
+    <span>transport: websocket ws://localhost:8765</span>
+    <span style="margin-left:auto" id="fps">— fps</span>
+  </footer>
+</div>
+
+<script type="module">
+// =========================================================================
+// FLYKITCHEN-LIVE viewer
+// Connects to the Python MuJoCo backend over WebSocket, renders state.
+// MuJoCo uses Z-up; this viewer is Y-up three.js. Conversion:
+//   three.js (x, y, z)  ←  mujoco (x, z, y)
+// =========================================================================
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const WS_URL = "ws://localhost:8765";
+const N_OUT_HINT = 6;
+
+// ---------- three.js scene ----------
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x07080e, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07080e, 6, 18);
+
+const camera = new THREE.PerspectiveCamera(55, 1, 0.01, 100);
+camera.position.set(2.2, 1.8, 2.6);
+camera.lookAt(0, 0.85, 0);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0.85, 0);
+controls.minDistance = 0.2;
+controls.maxDistance = 12;
+
+// lights
+scene.add(new THREE.AmbientLight(0x39322a, 0.55));
+scene.add(new THREE.HemisphereLight(0xffd8aa, 0x22283a, 0.5));
+const lamp = new THREE.DirectionalLight(0xfff0cc, 0.9);
+lamp.position.set(-1.5, 3.5, 1.2);
+lamp.castShadow = true;
+lamp.shadow.mapSize.set(1024, 1024);
+lamp.shadow.camera.left = -3; lamp.shadow.camera.right = 3;
+lamp.shadow.camera.top = 3; lamp.shadow.camera.bottom = -3;
+lamp.shadow.bias = -0.0005;
+scene.add(lamp);
+
+// helper: convert a mujoco (x, y_horiz, z_up) triple to three.js (x, y_up, z_horiz).
+function mjToThree(x, y, z) { return new THREE.Vector3(x, z, y); }
+
+// ---------- kitchen geometry (mirrors Python-side constants) ----------
+function buildKitchen() {
+  // floor
+  const floorTex = (() => {
+    const size = 512, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1a1e2a'; g.fillRect(0, 0, size, size);
+    g.strokeStyle = 'rgba(100,120,160,0.22)'; g.lineWidth = 2;
+    const step = size / 8;
+    for (let i = 0; i <= 8; i++) {
+      g.beginPath(); g.moveTo(i*step, 0); g.lineTo(i*step, size);
+      g.moveTo(0, i*step); g.lineTo(size, i*step); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8);
+    return new THREE.MeshStandardMaterial({ map: t, color: 0x1c2234, roughness: 0.92, metalness: 0.05 });
+  })();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), floorTex);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2b2320, roughness: 0.95, metalness: 0.02 });
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0x0c0e18, roughness: 1, metalness: 0 });
+  const counterMat = new THREE.MeshStandardMaterial({ color: 0x38322a, roughness: 0.6, metalness: 0.35 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.75, metalness: 0.1, emissive: 0x1a0e06, emissiveIntensity: 0.2 });
+  const trashMat = new THREE.MeshStandardMaterial({ color: 0x222226, roughness: 0.6, metalness: 0.5 });
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.85, metalness: 0.1 });
+  const stoveBaseMat = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.35, metalness: 0.85, emissive: 0x0a0404 });
+
+  // walls — mujoco pos (x, y_h, z_up), size is half-extent
+  function wallBox(mjPos, mjHalf, mat) {
+    const g = new THREE.BoxGeometry(mjHalf[0]*2, mjHalf[2]*2, mjHalf[1]*2);
+    const m = new THREE.Mesh(g, mat);
+    m.position.copy(mjToThree(mjPos[0], mjPos[1], mjPos[2]));
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  }
+  wallBox([ 0, -2, 1.25], [4, 0.25, 1.25], wallMat);      // back
+  wallBox([-2,  0, 1.25], [0.25, 2, 1.25], wallMat);      // left
+  wallBox([ 2,  0, 1.25], [0.25, 2, 1.25], wallMat);      // right
+  // front wall — translucent so we still see through
+  const frontWallMat = new THREE.MeshStandardMaterial({
+    color: 0x2b2320, roughness: 0.95, metalness: 0.02,
+    transparent: true, opacity: 0.10, depthWrite: false
+  });
+  wallBox([ 0,  2, 1.25], [4, 0.25, 1.25], frontWallMat);
+  // ceiling
+  wallBox([0, 0, 2.5], [4, 4, 0.15], ceilMat);
+  // counter
+  wallBox([-1.5, -0.6, 0.45], [0.5, 1.4, 0.45], counterMat);
+  // stovetop
+  wallBox([-1.5, -0.5, 0.92], [0.3, 0.3, 0.02], stoveBaseMat);
+
+  // burner (glowing)
+  const burnerLitMat = new THREE.MeshStandardMaterial({
+    color: 0x18050a, emissive: 0xff3515, emissiveIntensity: 1.6, roughness: 0.3, metalness: 0.6,
+  });
+  const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 20), burnerLitMat);
+  burner.position.copy(mjToThree(-1.5, -0.5, 0.95));
+  scene.add(burner);
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 20),
+                               new THREE.MeshBasicMaterial({ color: 0xff5a20 }));
+  coil.rotation.x = Math.PI / 2;
+  coil.position.copy(mjToThree(-1.5, -0.5, 0.97));
+  scene.add(coil);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8),
+                               new THREE.MeshBasicMaterial({ color: 0xff6020, transparent: true, opacity: 0.08, depthWrite: false }));
+  halo.position.copy(mjToThree(-1.5, -0.5, 1.03));
+  scene.add(halo);
+  KITCHEN.burner = { disc: burner, coil, halo };
+
+  // table top (cylinder)
+  const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.04, 32), woodMat);
+  tableTop.position.copy(mjToThree(0.3, 0.4, 0.75));
+  tableTop.castShadow = true; tableTop.receiveShadow = true;
+  scene.add(tableTop);
+  // legs
+  const legPositions = [[0.65, 0.75], [-0.05, 0.75], [0.65, 0.05], [-0.05, 0.05]];
+  for (const [x, y] of legPositions) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.72, 10), legMat);
+    leg.position.copy(mjToThree(x, y, 0.37));
+    leg.castShadow = true;
+    scene.add(leg);
+  }
+  // neon rim
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.006, 5, 40),
+                              new THREE.MeshBasicMaterial({ color: 0x4affd4 }));
+  rim.position.copy(mjToThree(0.3, 0.4, 0.772));
+  rim.rotation.x = Math.PI / 2;
+  scene.add(rim);
+
+  // apple
+  const appleRoot = new THREE.Group();
+  appleRoot.position.copy(mjToThree(0.3, 0.4, 0.795));
+  scene.add(appleRoot);
+  const appleMat = new THREE.MeshStandardMaterial({
+    color: 0xe23a20, roughness: 0.4, metalness: 0.15, emissive: 0xff6a2a, emissiveIntensity: 0.3,
+  });
+  const apple = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 14), appleMat);
+  apple.scale.set(1.0, 0.93, 1.0);
+  apple.castShadow = true;
+  appleRoot.add(apple);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.005, 0.02, 6),
+                               new THREE.MeshStandardMaterial({ color: 0x3a2010 }));
+  stem.position.y = 0.04;
+  appleRoot.add(stem);
+  const leaf = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.014),
+                               new THREE.MeshBasicMaterial({ color: 0x4fbf6e, side: THREE.DoubleSide }));
+  leaf.position.set(0.014, 0.042, 0); leaf.rotation.z = -0.5;
+  appleRoot.add(leaf);
+  const appleHalo = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.004, 6, 32),
+                                    new THREE.MeshBasicMaterial({ color: 0xffd447, transparent: true, opacity: 0.55 }));
+  appleHalo.rotation.x = Math.PI / 2;
+  appleRoot.add(appleHalo);
+  KITCHEN.apple = { root: appleRoot, halo: appleHalo };
+
+  // trash bin — mujoco (1.6, -1.7, 0.5) half-height 0.25
+  const trash = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.5, 24), trashMat);
+  trash.position.copy(mjToThree(1.6, -1.7, 0.25));
+  trash.castShadow = true; trash.receiveShadow = true;
+  scene.add(trash);
+  const trashRim = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.008, 6, 30),
+                                   new THREE.MeshBasicMaterial({ color: 0x6fb84a }));
+  trashRim.position.copy(mjToThree(1.6, -1.7, 0.52));
+  trashRim.rotation.x = Math.PI / 2;
+  scene.add(trashRim);
+  const trashHalo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8),
+                                    new THREE.MeshBasicMaterial({ color: 0x6fb84a, transparent: true, opacity: 0.12, depthWrite: false }));
+  trashHalo.position.copy(mjToThree(1.6, -1.7, 0.62));
+  scene.add(trashHalo);
+  KITCHEN.trashHalo = trashHalo;
+
+  // pendant lamp
+  const pend = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 12, 10, 0, Math.PI*2, 0, Math.PI/2),
+    new THREE.MeshStandardMaterial({ color: 0x888888, emissive: 0xffd9a3, emissiveIntensity: 1.2, roughness: 0.3 })
+  );
+  pend.rotation.x = Math.PI;
+  pend.position.set(0, 2.2, 0);
+  scene.add(pend);
+}
+const KITCHEN = {};
+buildKitchen();
+
+// ---------- fly pool ----------
+// Preallocate a max-size pool of fly meshes; show/hide based on cohort size.
+const FLY_POOL_MAX = 32;
+const flyPool = [];
+
+function buildFlyMesh(i) {
+  const group = new THREE.Group();
+  const hue = (i * 0.137) % 1;
+  const bodyCol = new THREE.Color().setHSL(0.55 + 0.35 * hue, 0.45, 0.3);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyCol, emissive: 0x1a0808, emissiveIntensity: 0.25,
+    roughness: 0.55, metalness: 0.25,
+  });
+  const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), bodyMat);
+  bodyMesh.scale.set(1.4, 0.75, 0.75);
+  bodyMesh.castShadow = true;
+  group.add(bodyMesh);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.008, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0x201612, roughness: 0.5, metalness: 0.3 })
+  );
+  head.position.set(0.014, 0.002, 0);
+  group.add(head);
+
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff3a20 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), eyeMat);
+  eyeL.position.set(0.016, 0.003, -0.006);
+  group.add(eyeL);
+  const eyeR = eyeL.clone(); eyeR.position.z = 0.006; group.add(eyeR);
+
+  const wingMat = new THREE.MeshBasicMaterial({
+    color: 0xd8eaff, transparent: true, opacity: 0.3, side: THREE.DoubleSide,
+  });
+  const wings = [];
+  for (let s = -1; s <= 1; s += 2) {
+    for (let f = 0; f < 2; f++) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.022, 0.012), wingMat.clone());
+      const pivot = new THREE.Group();
+      pivot.position.set(-0.003 + f * 0.005, 0.008, s * 0.007);
+      w.position.set(0, 0, s * 0.012);
+      pivot.add(w);
+      group.add(pivot);
+      wings.push({ pivot, mesh: w, side: s });
+    }
+  }
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.017, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0x4affd4, transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  group.add(halo);
+  group.visible = false;
+  scene.add(group);
+
+  // trail — ribbon of last TRAIL_LEN positions so the eye can track fast motion
+  const TRAIL_LEN = 22;
+  const trailPositions = new Float32Array(TRAIL_LEN * 3);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+  trailGeo.setDrawRange(0, 0);
+  const trailMat = new THREE.LineBasicMaterial({
+    color: 0x88ccff, transparent: true, opacity: 0.25, depthWrite: false
+  });
+  const trailLine = new THREE.Line(trailGeo, trailMat);
+  trailLine.visible = false;
+  scene.add(trailLine);
+
+  return {
+    group, bodyMesh, bodyMat, wings, halo, leader: false,
+    trailLine, trailGeo, trailMat, trailHistory: [], TRAIL_LEN,
+  };
+}
+for (let i = 0; i < FLY_POOL_MAX; i++) flyPool.push(buildFlyMesh(i));
+
+// ---------- WebSocket client ----------
+let ws = null;
+let connected = false;
+let lastState = null;
+let spikeEvents = []; // [{t, neuron}]
+const RASTER_WINDOW = 2.0;
+let prevGen = -1;
+
+function connect() {
+  if (ws && ws.readyState === WebSocket.OPEN) return;
+  try {
+    ws = new WebSocket(WS_URL);
+  } catch (e) {
+    setTimeout(connect, 1000);
+    return;
+  }
+  ws.onopen = () => {
+    connected = true;
+    setConnUI(true);
+    logLine('connected to trainer', 'hi');
+  };
+  ws.onclose = () => {
+    connected = false;
+    setConnUI(false);
+    setTimeout(connect, 1000);
+  };
+  ws.onerror = () => {
+    // will close and retry
+  };
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.t === 'state') handleState(msg);
+    } catch (e) { /* ignore */ }
+  };
+}
+connect();
+
+function send(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(obj));
+  }
+}
+
+function setConnUI(ok) {
+  const el = document.getElementById('connStatus');
+  el.textContent = ok ? 'CONNECTED' : 'DISCONNECTED';
+  el.classList.toggle('ok', ok);
+  document.getElementById('disconnectOverlay').classList.toggle('hidden', ok);
+}
+
+function handleState(msg) {
+  lastState = msg;
+  const now = performance.now() / 1000;
+
+  // collect leader spikes
+  if (Array.isArray(msg.spikes)) {
+    for (let n = 0; n < msg.spikes.length; n++) {
+      if (msg.spikes[n]) spikeEvents.push({ t: now, neuron: n });
+    }
+    const cutoff = now - RASTER_WINDOW;
+    let i = 0;
+    while (i < spikeEvents.length && spikeEvents[i].t < cutoff) i++;
+    if (i > 0) spikeEvents = spikeEvents.slice(i);
+  }
+
+  // detect gen rollover → log it
+  if (msg.last_gen && msg.last_gen.gen !== prevGen) {
+    prevGen = msg.last_gen.gen;
+    const g = msg.last_gen;
+    const cls = g.burn > msg.pop * 0.5 ? 'dead' : (g.best > msg.all_time_best * 0.95 ? 'rec' : 'hi');
+    logLine(`gen ${g.gen}: best <b>${g.best.toFixed(1)}</b> · bites <b>${g.bites}</b>🍎 trash <b>${g.trash}</b>🗑 burn <b>${g.burn}</b>🔥 surv <b>${g.mean_surv.toFixed(1)}s</b>`, cls);
+  }
+
+  // backend events (export confirmations, errors, etc.)
+  if (Array.isArray(msg.events)) {
+    for (const ev of msg.events) {
+      const cls = ev.kind === 'export_err' ? 'dead' : 'rec';
+      logLine(`★ ${ev.msg}`, cls);
+    }
+  }
+}
+
+// ---------- render loop ----------
+const CAM = { mode: 'follow' };
+const camTarget = new THREE.Vector3(0, 0.85, 0);
+const camDesired = new THREE.Vector3();
+
+const graphCanvas = document.getElementById('graph');
+const gctx = graphCanvas.getContext('2d');
+function drawGraph(history) {
+  const w = graphCanvas.width  = graphCanvas.clientWidth * devicePixelRatio;
+  const h = graphCanvas.height = graphCanvas.clientHeight * devicePixelRatio;
+  gctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = graphCanvas.clientWidth, H = graphCanvas.clientHeight;
+  gctx.clearRect(0, 0, W, H);
+  if (!history || history.length < 2) return;
+  const maxV = Math.max(...history.map(h => h.best), 10);
+  gctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  for (let y = 0; y < 4; y++) {
+    gctx.beginPath(); gctx.moveTo(0, y*H/4); gctx.lineTo(W, y*H/4); gctx.stroke();
+  }
+  gctx.strokeStyle = '#6b7588';
+  gctx.beginPath();
+  history.forEach((p, i) => {
+    const x = (i / Math.max(1, history.length-1)) * W;
+    const y = H - (p.mean / maxV) * H;
+    i === 0 ? gctx.moveTo(x, y) : gctx.lineTo(x, y);
+  }); gctx.stroke();
+  gctx.strokeStyle = '#4affd4'; gctx.lineWidth = 1.5;
+  gctx.beginPath();
+  history.forEach((p, i) => {
+    const x = (i / Math.max(1, history.length-1)) * W;
+    const y = H - (p.best / maxV) * H;
+    i === 0 ? gctx.moveTo(x, y) : gctx.lineTo(x, y);
+  }); gctx.stroke();
+  gctx.lineWidth = 1;
+}
+
+const rasterCanvas = document.getElementById('raster');
+const rctx = rasterCanvas.getContext('2d');
+function drawRaster(N) {
+  const w = rasterCanvas.width  = rasterCanvas.clientWidth * devicePixelRatio;
+  const h = rasterCanvas.height = rasterCanvas.clientHeight * devicePixelRatio;
+  rctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = rasterCanvas.clientWidth, H = rasterCanvas.clientHeight;
+  rctx.clearRect(0, 0, W, H);
+  if (!N || N < 1) return;
+  rctx.fillStyle = 'rgba(74,255,212,0.06)';
+  rctx.fillRect(0, 0, W, (N_OUT_HINT / N) * H);
+  rctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  rctx.beginPath();
+  rctx.moveTo(0, (N_OUT_HINT / N) * H); rctx.lineTo(W, (N_OUT_HINT / N) * H);
+  rctx.stroke();
+  const now = performance.now() / 1000;
+  const start = now - RASTER_WINDOW;
+  for (const ev of spikeEvents) {
+    const x = ((ev.t - start) / RASTER_WINDOW) * W;
+    const y = (ev.neuron / N) * H;
+    rctx.fillStyle = ev.neuron < N_OUT_HINT ? '#4affd4' : '#88ccff';
+    rctx.fillRect(x, y, 1.2, 1.2);
+  }
+  rctx.fillStyle = '#6b7588';
+  rctx.font = '9px "JetBrains Mono", monospace';
+  rctx.fillText('motor', 4, 10);
+  rctx.fillText('interneuron', 4, (N_OUT_HINT / N) * H + 10);
+}
+
+function updateFlies() {
+  if (!lastState || !lastState.flies) {
+    for (const f of flyPool) f.group.visible = false;
+    return;
+  }
+  const flies = lastState.flies;
+  const N = flies.length;
+  for (let i = 0; i < FLY_POOL_MAX; i++) {
+    const slot = flyPool[i];
+    if (i >= N) {
+      slot.group.visible = false;
+      slot.trailLine.visible = false;
+      slot.trailHistory.length = 0;
+      continue;
+    }
+    const [x, y, z, vx, vy, vz, alive, energy, isLeader] = flies[i];
+    slot.group.visible = true;
+    // convert mujoco → three.js
+    slot.group.position.set(x, z, y);
+    // trail: prepend current three.js position, cap length, push into buffer
+    if (alive) {
+      slot.trailHistory.unshift([x, z, y]);
+      if (slot.trailHistory.length > slot.TRAIL_LEN) slot.trailHistory.pop();
+      const buf = slot.trailGeo.attributes.position;
+      for (let j = 0; j < slot.trailHistory.length; j++) {
+        const p = slot.trailHistory[j];
+        buf.setXYZ(j, p[0], p[1], p[2]);
+      }
+      buf.needsUpdate = true;
+      slot.trailGeo.setDrawRange(0, slot.trailHistory.length);
+      slot.trailGeo.computeBoundingSphere();
+      slot.trailMat.color.setHex(isLeader ? 0x4affd4 : 0x88ccff);
+      slot.trailMat.opacity = isLeader ? 0.75 : 0.25;
+      slot.trailLine.visible = slot.trailHistory.length > 1;
+    } else {
+      slot.trailLine.visible = false;
+      slot.trailHistory.length = 0;
+    }
+    // orient toward velocity (mj → three flip too)
+    const vMag = Math.hypot(vx, vy, vz);
+    if (vMag > 0.08) {
+      const yaw   = Math.atan2(-vy, vx);        // heading in x-y mj plane
+      const pitch = Math.atan2(vz, Math.hypot(vx, vy));
+      slot.group.rotation.set(0, yaw, pitch * 0.3);
+    }
+    // wings flap
+    const flapRate = alive ? (40 + Math.min(50, vMag * 25)) : 0;
+    const t = performance.now() / 1000;
+    const flap = Math.sin(t * flapRate * 2 * Math.PI * 0.05);
+    for (const w of slot.wings) w.pivot.rotation.x = flap * w.side * 0.6;
+    // emissive state
+    let target, colorHex;
+    if (!alive)                    { target = 0.05; colorHex = 0x200808; }
+    else if (isLeader)             { target = 0.9;  colorHex = 0x4affd4; }
+    else if (energy < 0.3)         { target = 0.6;  colorHex = 0x994020; }
+    else                           { target = 0.3;  colorHex = 0x1a0808; }
+    slot.bodyMat.emissiveIntensity += (target - slot.bodyMat.emissiveIntensity) * 0.08;
+    slot.bodyMat.emissive.setHex(colorHex);
+    slot.halo.material.opacity = alive ? Math.max(0, 0.25 - energy * 0.22) : 0;
+  }
+}
+
+function updateCamera() {
+  if (!lastState || !lastState.flies) return;
+  let focus = new THREE.Vector3(0, 0.85, 0);
+  const flies = lastState.flies;
+  const leader = flies[lastState.leader_idx];
+  if (leader && leader[6]) {
+    focus = mjToThree(leader[0], leader[1], leader[2]);
+  }
+  camTarget.lerp(focus, 0.05);
+  controls.target.copy(camTarget);
+  if (CAM.mode === 'follow') {
+    camDesired.set(camTarget.x + 0.35, camTarget.y + 0.15, camTarget.z + 0.35);
+    camera.position.lerp(camDesired, 0.03);
+  } else if (CAM.mode === 'room') {
+    camDesired.set(2.2, 1.8, 2.6);
+    camera.position.lerp(camDesired, 0.05);
+    controls.target.lerp(new THREE.Vector3(0, 0.85, 0), 0.05);
+  }
+  controls.update();
+}
+
+function updateHUD() {
+  if (!lastState) return;
+  const s = lastState;
+  document.getElementById('ovGen').textContent   = s.gen;
+  document.getElementById('ovTrial').textContent = (s.trial || 0).toFixed(2) + 's';
+  document.getElementById('ovLive').textContent  = s.alive;
+  document.getElementById('ovPop').textContent   = s.pop;
+  document.getElementById('ovBest').textContent  = (s.all_time_best || 0).toFixed(2);
+  document.getElementById('ovBites').textContent = s.leader_bites || 0;
+  document.getElementById('ovTrashHits').textContent = s.leader_trash || 0;
+  document.getElementById('ovBurn').textContent = (s.leader_burn || 0).toFixed(2);
+  document.getElementById('ovEnergy').textContent = (s.leader_energy || 0).toFixed(2);
+  document.getElementById('simFps').textContent = (s.sim_fps || 0).toFixed(0);
+  document.getElementById('sInputs').textContent = s.nIn;
+  document.getElementById('sNeurons').textContent = s.N;
+  document.getElementById('sSynapses').textContent = s.synapses;
+  document.getElementById('sRate').textContent = (s.mean_rate || 0).toFixed(1) + ' Hz';
+  document.getElementById('sAllBest').textContent = (s.all_time_best || 0).toFixed(2);
+  if (s.last_gen) {
+    document.getElementById('sGen').textContent  = s.last_gen.gen;
+    document.getElementById('sBest').textContent = s.last_gen.best.toFixed(2);
+    document.getElementById('sMean').textContent = s.last_gen.mean.toFixed(2);
+    document.getElementById('sBites').textContent = s.last_gen.bites;
+    document.getElementById('sTrash').textContent = s.last_gen.trash;
+    document.getElementById('sBurn').textContent  = s.last_gen.burn;
+    document.getElementById('sSurv').textContent  = s.last_gen.mean_surv.toFixed(1) + 's';
+  }
+  drawGraph(s.history);
+  drawRaster(s.N);
+  // apple halo pulse
+  if (KITCHEN.apple && KITCHEN.apple.halo) {
+    const t = performance.now() / 1000;
+    KITCHEN.apple.halo.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
+    KITCHEN.apple.halo.material.opacity = 0.4 + Math.sin(t * 3) * 0.12;
+  }
+}
+
+// ---------- resize ----------
+function resize() {
+  const main = document.querySelector('main');
+  const w = main.clientWidth, h = main.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(document.querySelector('main'));
+resize();
+
+// ---------- FPS ----------
+let lastT = performance.now();
+let fpsSmoothed = 60;
+function loop(now) {
+  const dt = Math.max(1e-4, (now - lastT) / 1000);
+  lastT = now;
+  fpsSmoothed = fpsSmoothed * 0.9 + (1 / dt) * 0.1;
+  document.getElementById('fps').textContent = fpsSmoothed.toFixed(0) + ' fps';
+  updateFlies();
+  updateCamera();
+  updateHUD();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---------- log ----------
+const logEl = document.getElementById('log');
+function logLine(html, cls) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  const t = new Date();
+  const ts = t.toTimeString().slice(0, 8);
+  d.innerHTML = `<span style="color:#3f4458">[${ts}]</span> ${html}`;
+  logEl.appendChild(d);
+  while (logEl.children.length > 80) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+logLine('viewer booted · awaiting backend', 'hi');
+
+// ---------- controls → backend ----------
+document.getElementById('btnRun').addEventListener('click',   () => send({ op: 'run' }));
+document.getElementById('btnPause').addEventListener('click', () => send({ op: 'pause' }));
+document.getElementById('btnStep').addEventListener('click',  () => send({ op: 'step' }));
+document.getElementById('btnReset').addEventListener('click', () => send({ op: 'reset' }));
+document.getElementById('btnExport').addEventListener('click',() => send({ op: 'export' }));
+
+function bindParam(id, lblId, key, fmt) {
+  const el = document.getElementById(id);
+  const lbl = document.getElementById(lblId);
+  el.addEventListener('change', () => {
+    const v = parseFloat(el.value);
+    lbl.textContent = fmt ? fmt(v) : v;
+    send({ op: 'param', key, value: v });
+  });
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value);
+    lbl.textContent = fmt ? fmt(v) : v;
+  });
+}
+bindParam('slMut',   'lblMut',   'mut_rate',     v => v.toFixed(2));
+bindParam('slMutS',  'lblMutS',  'mut_strength', v => v.toFixed(2));
+bindParam('slTrial', 'lblTrial', 'trial_sec');
+bindParam('slSpeed', 'lblSpeed', 'sim_speed',    v => v.toFixed(0) + '×');
+bindParam('slG',     'lblG',     'gravity',      v => v.toFixed(1));
+bindParam('slPop',   'lblPop',   'pop');
+document.getElementById('slStove').addEventListener('change', e => {
+  const v = parseInt(e.target.value);
+  document.getElementById('lblStove').textContent = v ? 'true' : 'false';
+  send({ op: 'param', key: 'stove_on', value: v });
+});
+document.getElementById('slTrash').addEventListener('change', e => {
+  const v = parseInt(e.target.value);
+  const labels = ['empty', 'stale', 'rotting', 'foul'];
+  document.getElementById('lblTrash').textContent = labels[v];
+  send({ op: 'param', key: 'trash_freshness', value: v });
+});
+
+// camera
+const camBtns = {
+  follow: document.getElementById('btnCamFollow'),
+  room:   document.getElementById('btnCamRoom'),
+  free:   document.getElementById('btnCamFree'),
+};
+function setCam(mode) {
+  CAM.mode = mode;
+  for (const k in camBtns) camBtns[k].classList.toggle('active', k === mode);
+}
+camBtns.follow.addEventListener('click', () => setCam('follow'));
+camBtns.room.addEventListener('click',   () => setCam('room'));
+camBtns.free.addEventListener('click',   () => setCam('free'));
+</script>
+</body>
+</html>

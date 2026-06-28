@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>FLYSIM // lif spiking brain · kitchen bench</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #080a10;
+    --panel: #0d1019;
+    --line: #1c2134;
+    --ink: #d4f4e8;
+    --dim: #6b7588;
+    --accent: #4affd4;
+    --accent2: #ffa64a;
+    --cool: #88ccff;
+    --red: #ff5544;
+    --ok: #7fc76b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  body {
+    background-image:
+      linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 270px 1fr 290px;
+    grid-template-rows: 40px 1fr 28px;
+    height: 100vh; gap: 1px;
+    background: var(--line);
+  }
+  header, footer, aside, main { background: var(--bg); }
+  header {
+    grid-column: 1 / -1;
+    display: flex; align-items: center;
+    padding: 0 14px; gap: 16px;
+    border-bottom: 1px solid var(--line);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-size: 11px;
+  }
+  header .logo {
+    color: var(--accent);
+    font-weight: 700;
+    text-shadow: 0 0 12px rgba(74,255,212,0.4);
+  }
+  header .logo::before {
+    content: "●";
+    color: var(--accent2);
+    margin-right: 6px;
+    animation: blink 1.4s infinite;
+  }
+  @keyframes blink {
+    0%, 60% { opacity: 1; }
+    61%, 100% { opacity: 0.2; }
+  }
+  header .sep { color: var(--dim); }
+  header .meta { color: var(--dim); }
+  header .meta b { color: var(--ink); font-weight: 400; }
+
+  aside {
+    padding: 14px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  aside.left { border-right: 1px solid var(--line); }
+  aside.right { border-left: 1px solid var(--line); }
+
+  .block h3 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--dim);
+    margin: 0 0 8px 0;
+    font-weight: 400;
+    border-bottom: 1px dashed var(--line);
+    padding-bottom: 4px;
+  }
+  .stat {
+    display: flex; justify-content: space-between;
+    padding: 3px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat .k { color: var(--dim); }
+  .stat .v { color: var(--ink); }
+  .stat .v.good { color: var(--accent); }
+
+  button {
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--line);
+    font-family: inherit; font-size: 11px;
+    padding: 6px 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em; cursor: pointer;
+    transition: all 0.12s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  button.primary:hover { background: var(--accent); color: var(--bg); }
+  button.warn:hover { border-color: var(--red); color: var(--red); }
+  button.active { border-color: var(--accent); color: var(--accent); background: rgba(74,255,212,0.08); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row button { flex: 1; min-width: 0; }
+
+  .slider { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .slider label {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--dim);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .slider label span { color: var(--ink); }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    background: var(--line); height: 2px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 10px; height: 14px;
+    background: var(--accent); cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 10px; height: 14px;
+    background: var(--accent); cursor: pointer; border: none;
+  }
+
+  main { position: relative; overflow: hidden; }
+  #stage { display: block; width: 100%; height: 100%; }
+  .overlay {
+    position: absolute; top: 12px; left: 12px;
+    font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--dim);
+    pointer-events: none; line-height: 1.8;
+  }
+  .overlay b { color: var(--ink); font-weight: 400; }
+  .overlay .gen { color: var(--accent); }
+  .overlay .pts { color: var(--accent2); }
+  .corner { position: absolute; width: 10px; height: 10px; border: 1px solid var(--dim); }
+  .corner.tl { top: 6px; left: 6px; border-right: none; border-bottom: none; }
+  .corner.tr { top: 6px; right: 6px; border-left: none; border-bottom: none; }
+  .corner.bl { bottom: 6px; left: 6px; border-right: none; border-top: none; }
+  .corner.br { bottom: 6px; right: 6px; border-left: none; border-top: none; }
+
+  .cam-controls {
+    position: absolute; top: 12px; right: 12px;
+    display: flex; gap: 4px; font-size: 10px;
+  }
+  .cam-controls button { padding: 4px 8px; }
+
+  footer {
+    grid-column: 1 / -1;
+    display: flex; align-items: center;
+    padding: 0 14px; gap: 20px;
+    font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.15em;
+    color: var(--dim);
+    border-top: 1px solid var(--line);
+  }
+  footer .ok { color: var(--ok); }
+
+  .fitness-graph, .raster-canvas {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .fitness-graph { height: 80px; }
+  .raster-canvas { height: 150px; }
+  .log {
+    height: 130px; overflow-y: auto;
+    font-size: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 6px 8px; line-height: 1.5;
+  }
+  .log div { color: var(--dim); }
+  .log div b { color: var(--ink); font-weight: 400; }
+  .log div.hi b { color: var(--accent); }
+  .log div.rec b { color: var(--accent2); }
+
+  .legend { display: flex; gap: 10px; font-size: 10px; color: var(--dim);
+    text-transform: uppercase; letter-spacing: 0.1em; flex-wrap: wrap; }
+  .legend span::before { content: "■"; margin-right: 4px; }
+  .legend .best::before { color: var(--accent); }
+  .legend .others::before { color: var(--cool); }
+  .legend .food::before { color: var(--accent2); }
+
+  .loading {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--accent);
+    font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.2em;
+    z-index: 10;
+  }
+  .loading.hidden { display: none; }
+  .loading::before { content: "▸ "; animation: blink 0.9s infinite; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">FLYSIM</div>
+    <span class="sep">//</span>
+    <span class="meta">lif spiking bench &nbsp; <b>v0.1</b></span>
+    <span class="sep">//</span>
+    <span class="meta">subject: <b>musca-electrica</b></span>
+    <span class="sep" style="margin-left:auto"></span>
+    <span class="meta" id="wallclock">00:00:00</span>
+  </header>
+
+  <aside class="left">
+    <div class="block">
+      <h3>Simulation</h3>
+      <div class="row">
+        <button class="primary" id="btnRun">Run</button>
+        <button id="btnPause">Pause</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="btnStep">Skip Gen</button>
+        <button class="warn" id="btnReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Evolution</h3>
+      <div class="slider">
+        <label>Population <span id="lblPop">20</span></label>
+        <input type="range" id="slPop" min="4" max="30" step="2" value="20" />
+      </div>
+      <div class="slider">
+        <label>Mutation Rate <span id="lblMut">0.12</span></label>
+        <input type="range" id="slMut" min="0.02" max="0.5" step="0.01" value="0.12" />
+      </div>
+      <div class="slider">
+        <label>Mut Strength <span id="lblMutS">0.35</span></label>
+        <input type="range" id="slMutS" min="0.05" max="1.0" step="0.05" value="0.35" />
+      </div>
+      <div class="slider">
+        <label>Trial (s) <span id="lblTrial">10</span></label>
+        <input type="range" id="slTrial" min="4" max="25" step="1" value="10" />
+      </div>
+      <div class="slider">
+        <label>Sim Speed <span id="lblSpeed">1×</span></label>
+        <input type="range" id="slSpeed" min="1" max="8" step="1" value="1" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Brain</h3>
+      <div class="slider">
+        <label>Neurons <span id="lblN">40</span></label>
+        <input type="range" id="slN" min="16" max="120" step="4" value="40" />
+      </div>
+      <div class="slider">
+        <label>Conn Sparsity <span id="lblSp">0.35</span></label>
+        <input type="range" id="slSp" min="0.05" max="0.9" step="0.05" value="0.35" />
+      </div>
+      <div class="slider">
+        <label>Gravity <span id="lblG">0.0</span></label>
+        <input type="range" id="slG" min="0.0" max="3.0" step="0.1" value="0.0" />
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Brain I/O</h3>
+      <div class="row">
+        <button id="btnExport">Export ★</button>
+        <button id="btnImport">Import</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="btnLoadAuto">Load Auto</button>
+        <button class="warn" id="btnClearAuto">Clear Auto</button>
+      </div>
+      <div class="stat" style="margin-top:6px"><span class="k">autosave</span><span class="v" id="sAutosave">—</span></div>
+      <input type="file" id="fileImport" accept=".json,application/json" style="display:none" />
+    </div>
+
+    <div class="block">
+      <h3>Legend</h3>
+      <div class="legend">
+        <span class="best">leader</span>
+        <span class="others">swarm</span>
+        <span class="food">apple</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="stage"></canvas>
+    <div class="overlay">
+      <div>gen <b class="gen" id="ovGen">0</b> &nbsp; trial <b id="ovTrial">0.00s</b></div>
+      <div>best <b id="ovBest">—</b> &nbsp; mean <b id="ovMean">—</b></div>
+      <div>bites <b class="pts" id="ovBites">0</b> &nbsp; alive <b id="ovLive">0</b>/<b id="ovPop">0</b></div>
+    </div>
+    <div class="cam-controls">
+      <button id="btnCamFollow" class="active">follow</button>
+      <button id="btnCamFree">free</button>
+      <button id="btnCamOver">top</button>
+    </div>
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+    <div class="loading" id="loading">initializing physics and renderer</div>
+  </main>
+
+  <aside class="right">
+    <div class="block">
+      <h3>Fitness (per gen)</h3>
+      <canvas class="fitness-graph" id="graph"></canvas>
+      <div class="stat"><span class="k">gen</span><span class="v" id="sGen">0</span></div>
+      <div class="stat"><span class="k">best all-time</span><span class="v good" id="sAllBest">0.00</span></div>
+      <div class="stat"><span class="k">best this gen</span><span class="v" id="sBest">0.00</span></div>
+      <div class="stat"><span class="k">mean</span><span class="v" id="sMean">0.00</span></div>
+      <div class="stat"><span class="k">stddev</span><span class="v" id="sStd">0.00</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Spike Raster (leader)</h3>
+      <canvas class="raster-canvas" id="raster"></canvas>
+      <div class="stat"><span class="k">inputs</span><span class="v" id="sInputs">—</span></div>
+      <div class="stat"><span class="k">neurons</span><span class="v" id="sNeurons">—</span></div>
+      <div class="stat"><span class="k">outputs</span><span class="v" id="sOutputs">—</span></div>
+      <div class="stat"><span class="k">synapses</span><span class="v" id="sSynapses">—</span></div>
+      <div class="stat"><span class="k">mean rate</span><span class="v" id="sRate">— Hz</span></div>
+    </div>
+
+    <div class="block">
+      <h3>Event Log</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+
+  <footer>
+    <span class="ok">● ready</span>
+    <span>net: lif spiking · recurrent · rate readout</span>
+    <span>ga: tournament k=3 · elitism=2</span>
+    <span>physics: cannon-es · gl: three r160</span>
+    <span style="margin-left:auto" id="fps">— fps</span>
+  </footer>
+</div>
+
+<script type="module">
+// =========================================================================
+//  FLYSIM — LIF spiking-brain evolution for a fly pursuing an apple
+//  body: single rigid ellipsoid + flapping wings
+//  controller: recurrent LIF network; motor pairs (±x, ±y, ±z) from rates
+//  fitness: integrated proximity + bites (close contact with apple)
+// =========================================================================
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as CANNON from 'cannon-es';
+
+// ---------- config ----------
+const CFG = {
+  pop: 20,
+  mutRate: 0.12,
+  mutStrength: 0.35,
+  trialSec: 10,
+  simSpeed: 1,
+  N: 40,           // hidden/internal LIF neurons
+  sparsity: 0.35,  // fraction of recurrent synapses active
+  gravity: 0.0,
+  thrust: 2.6,     // motor strength
+  biteRadius: 0.28,
+  spawnRadius: 3.2,
+  arenaRadius: 6.5,
+};
+
+// ---------- random ----------
+function gauss() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// ---------- LIF net ----------
+// Architecture:
+//   nIn input currents (not neurons — direct injection)
+//   N  LIF neurons, recurrently connected via W_rec
+//   First nOut neurons double as motor output readers (we read their low-passed rate)
+//   nOut = 6 — antagonistic motor pairs: +x, -x, +y, -y, +z, -z
+//   Net thrust = rate[+] - rate[-] per axis
+class LIFNet {
+  constructor(nIn, N, nOut, sparsity = 0.35) {
+    this.nIn = nIn; this.N = N; this.nOut = nOut;
+    this.sparsity = sparsity;
+    this.W_in  = new Float32Array(nIn * N);
+    this.W_rec = new Float32Array(N * N);
+
+    // state
+    this.v      = new Float32Array(N);
+    this.refrac = new Float32Array(N);
+    this.spikes = new Uint8Array(N);
+    this.rate   = new Float32Array(N);
+    this._I     = new Float32Array(N);
+
+    // LIF constants (seconds)
+    this.tau_v = 0.025;
+    this.tau_r = 0.060;
+    this.vThr  = 1.0;
+    this.refractoryDur = 0.003;
+
+    this.randomize();
+  }
+  randomize() {
+    const nIn = this.nIn, N = this.N, sp = this.sparsity;
+    // input → neurons: dense, moderate
+    for (let i = 0; i < this.W_in.length; i++) this.W_in[i] = gauss() * 1.1;
+    // recurrent: sparse, balanced excitation/inhibition
+    for (let i = 0; i < this.W_rec.length; i++) {
+      this.W_rec[i] = Math.random() < sp ? gauss() * 0.45 : 0;
+    }
+    // no self-connections
+    for (let n = 0; n < N; n++) this.W_rec[n * N + n] = 0;
+
+    this.v.fill(0);
+    this.refrac.fill(0);
+    this.spikes.fill(0);
+    this.rate.fill(0);
+  }
+  resetState() {
+    this.v.fill(0);
+    this.refrac.fill(0);
+    this.spikes.fill(0);
+    this.rate.fill(0);
+  }
+  step(inputs, dt) {
+    const N = this.N, nI = this.nIn;
+    const I = this._I;
+    // zero
+    for (let n = 0; n < N; n++) I[n] = 0;
+    // input → all neurons
+    for (let i = 0; i < nI; i++) {
+      const xi = inputs[i];
+      if (xi === 0) continue;
+      const row = i * N;
+      for (let n = 0; n < N; n++) I[n] += xi * this.W_in[row + n];
+    }
+    // recurrent (previous-step spikes propagate)
+    for (let src = 0; src < N; src++) {
+      if (!this.spikes[src]) continue;
+      const row = src * N;
+      for (let dst = 0; dst < N; dst++) I[dst] += this.W_rec[row + dst];
+    }
+    // integrate membrane
+    const alpha = dt / this.tau_v;
+    for (let n = 0; n < N; n++) this.spikes[n] = 0;
+    for (let n = 0; n < N; n++) {
+      if (this.refrac[n] > 0) {
+        this.refrac[n] -= dt;
+        this.v[n] = 0;
+        continue;
+      }
+      this.v[n] += (-this.v[n] + I[n]) * alpha;
+      if (this.v[n] >= this.vThr) {
+        this.spikes[n] = 1;
+        this.v[n] = 0;
+        this.refrac[n] = this.refractoryDur;
+      }
+    }
+    // rate low-pass
+    const beta = dt / this.tau_r;
+    for (let n = 0; n < N; n++) {
+      const emission = this.spikes[n] / Math.max(dt, 1e-4);
+      this.rate[n] += (emission - this.rate[n]) * beta;
+    }
+    // output: first nOut neurons' rate, normalized
+    const out = new Float32Array(this.nOut);
+    for (let o = 0; o < this.nOut; o++) {
+      out[o] = Math.min(1, this.rate[o] / 180);
+    }
+    return out;
+  }
+  clone() {
+    const c = new LIFNet(this.nIn, this.N, this.nOut, this.sparsity);
+    c.W_in.set(this.W_in);
+    c.W_rec.set(this.W_rec);
+    c.tau_v = this.tau_v;
+    c.tau_r = this.tau_r;
+    c.vThr  = this.vThr;
+    c.refractoryDur = this.refractoryDur;
+    return c;
+  }
+  mutate(rate, strength) {
+    for (let i = 0; i < this.W_in.length; i++)
+      if (Math.random() < rate) this.W_in[i] += gauss() * strength;
+    for (let i = 0; i < this.W_rec.length; i++) {
+      if (Math.random() < rate) {
+        // if synapse is zero, occasionally grow a new one
+        if (this.W_rec[i] === 0) {
+          if (Math.random() < 0.25) this.W_rec[i] = gauss() * strength * 0.5;
+        } else {
+          this.W_rec[i] += gauss() * strength;
+          // occasional pruning
+          if (Math.random() < 0.02) this.W_rec[i] = 0;
+        }
+      }
+    }
+    // enforce no self-connections
+    for (let n = 0; n < this.N; n++) this.W_rec[n * this.N + n] = 0;
+  }
+  static crossover(a, b) {
+    const c = new LIFNet(a.nIn, a.N, a.nOut, a.sparsity);
+    for (let i = 0; i < a.W_in.length;  i++) c.W_in[i]  = Math.random() < 0.5 ? a.W_in[i]  : b.W_in[i];
+    for (let i = 0; i < a.W_rec.length; i++) c.W_rec[i] = Math.random() < 0.5 ? a.W_rec[i] : b.W_rec[i];
+    for (let n = 0; n < c.N; n++) c.W_rec[n * c.N + n] = 0;
+    return c;
+  }
+  totalSynapses() {
+    let k = 0;
+    for (let i = 0; i < this.W_rec.length; i++) if (this.W_rec[i] !== 0) k++;
+    return this.W_in.length + k;
+  }
+  meanRate() {
+    let s = 0;
+    for (let n = 0; n < this.N; n++) s += this.rate[n];
+    return s / this.N;
+  }
+  toJSON() {
+    return {
+      nIn: this.nIn, N: this.N, nOut: this.nOut, sparsity: this.sparsity,
+      W_in:  Array.from(this.W_in),
+      W_rec: Array.from(this.W_rec),
+    };
+  }
+  static fromJSON(d) {
+    const n = new LIFNet(d.nIn, d.N, d.nOut, d.sparsity || 0.35);
+    n.W_in.set(d.W_in);
+    n.W_rec.set(d.W_rec);
+    return n;
+  }
+}
+
+// ---------- three.js scene ----------
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x080a10, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x080a10, 10, 45);
+
+const camera = new THREE.PerspectiveCamera(52, 1, 0.05, 200);
+camera.position.set(4, 4, 6);
+camera.lookAt(0, 1, 0);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 1.2, 0);
+controls.minDistance = 1.5;
+controls.maxDistance = 20;
+
+// lighting — warm kitchen
+scene.add(new THREE.AmbientLight(0x35302a, 0.6));
+const hemi = new THREE.HemisphereLight(0xffeeaa, 0x22334a, 0.5);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0cc, 1.0);
+sun.position.set(-6, 10, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -8;
+sun.shadow.camera.right = 8;
+sun.shadow.camera.top = 8;
+sun.shadow.camera.bottom = -8;
+sun.shadow.bias = -0.0008;
+scene.add(sun);
+
+// floor
+const floorGeo = new THREE.PlaneGeometry(40, 40);
+const floorTex = (() => {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  // dark wood-ish tile
+  g.fillStyle = '#0f1218';
+  g.fillRect(0, 0, size, size);
+  g.strokeStyle = 'rgba(74,255,212,0.22)';
+  g.lineWidth = 1;
+  const step = size / 16;
+  for (let i = 0; i <= 16; i++) {
+    g.beginPath();
+    g.moveTo(i * step, 0); g.lineTo(i * step, size);
+    g.moveTo(0, i * step); g.lineTo(size, i * step);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  return tex;
+})();
+const floor = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({
+  map: floorTex,
+  color: 0x1a2030,
+  roughness: 0.95,
+  metalness: 0.05,
+}));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// table + apple
+const tableGroup = new THREE.Group();
+scene.add(tableGroup);
+
+function makeTable() {
+  // wooden cylinder top + 4 legs
+  const wood = new THREE.MeshStandardMaterial({
+    color: 0x5c3a1e, roughness: 0.75, metalness: 0.08,
+    emissive: 0x1a0f05, emissiveIntensity: 0.2,
+  });
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 32), wood);
+  top.position.y = 0.9;
+  top.castShadow = top.receiveShadow = true;
+  tableGroup.add(top);
+  // inlay rim (digital accent)
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.015, 6, 40), new THREE.MeshBasicMaterial({ color: 0x4affd4 }));
+  rim.position.y = 0.94;
+  rim.rotation.x = Math.PI / 2;
+  tableGroup.add(rim);
+  // legs
+  for (let a of [-1, 1]) for (let b of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9, 10), wood);
+    leg.position.set(a * 0.75, 0.45, b * 0.75);
+    leg.castShadow = true;
+    tableGroup.add(leg);
+  }
+}
+makeTable();
+
+// apple (visual)
+const appleGroup = new THREE.Group();
+scene.add(appleGroup);
+let applePos = new THREE.Vector3(0, 0.98 + 0.18, 0);
+
+function makeApple() {
+  const appleMat = new THREE.MeshStandardMaterial({
+    color: 0xe23a20, roughness: 0.35, metalness: 0.15,
+    emissive: 0xff6a2a, emissiveIntensity: 0.35,
+  });
+  const apple = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 16), appleMat);
+  apple.castShadow = true;
+  apple.scale.set(1.0, 0.92, 1.0);
+  appleGroup.add(apple);
+  // stem
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.012, 0.018, 0.08, 6),
+    new THREE.MeshStandardMaterial({ color: 0x3a2010, roughness: 0.9 })
+  );
+  stem.position.y = 0.18;
+  appleGroup.add(stem);
+  // leaf
+  const leafGeo = new THREE.PlaneGeometry(0.12, 0.06);
+  const leaf = new THREE.Mesh(leafGeo, new THREE.MeshBasicMaterial({ color: 0x4fbf6e, side: THREE.DoubleSide }));
+  leaf.position.set(0.04, 0.19, 0);
+  leaf.rotation.z = -0.5;
+  leaf.rotation.y = 0.4;
+  appleGroup.add(leaf);
+  // glow halo
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.28, 0.02, 6, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffa64a, transparent: true, opacity: 0.5 })
+  );
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = 0;
+  appleGroup.add(halo);
+  appleGroup._halo = halo;
+}
+makeApple();
+appleGroup.position.copy(applePos);
+
+// ---------- cannon world ----------
+const world = new CANNON.World();
+world.gravity.set(0, -CFG.gravity, 0);
+world.broadphase = new CANNON.SAPBroadphase(world);
+world.solver.iterations = 8;
+world.defaultContactMaterial.friction = 0.5;
+world.defaultContactMaterial.restitution = 0.1;
+
+const G_WORLD = 1;
+function flyGroupFor(i) { return (1 << ((i % 30) + 1)) >>> 0; }
+
+// table top as physics body (so flies can land on it, though not required)
+const tableBody = new CANNON.Body({
+  mass: 0,
+  shape: new CANNON.Cylinder(1.1, 1.1, 0.08, 16),
+  position: new CANNON.Vec3(0, 0.9, 0),
+  collisionFilterGroup: G_WORLD,
+  collisionFilterMask:  0xFFFF,
+});
+world.addBody(tableBody);
+
+// floor physics
+const floorBody = new CANNON.Body({
+  mass: 0,
+  shape: new CANNON.Plane(),
+  collisionFilterGroup: G_WORLD,
+  collisionFilterMask:  0xFFFF,
+});
+floorBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1,0,0), -Math.PI / 2);
+world.addBody(floorBody);
+
+// arena "invisible dome" — soft boundary via proximity force (applied in logic), no body needed
+// we clamp flies inside arenaRadius with a returning spring
+
+// ---------- fly ----------
+// nIn layout:
+//   [0..2]: normalized vector (apple - fly), clipped
+//   [3]:    1/(1+distance) — closer is higher
+//   [4..6]: own velocity scaled
+//   [7]:    bias (always 1)
+//   [8]:    proximity "whisker" (close-range strong signal, 1/(1+d)^2)
+//   [9]:    sin(phase) — endogenous rhythm
+const N_IN = 10;
+const N_OUT = 6; // +x -x +y -y +z -z
+
+function makeFly(laneIdx) {
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // body
+  const hue = (laneIdx * 0.137) % 1;
+  const bodyCol = new THREE.Color().setHSL(0.55 + 0.35 * hue, 0.55, 0.38);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyCol,
+    emissive: new THREE.Color(0x1a0808),
+    emissiveIntensity: 0.3,
+    roughness: 0.55, metalness: 0.25,
+  });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.10, 14, 10), bodyMat);
+  body.scale.set(1.3, 0.7, 0.7);
+  body.castShadow = true;
+  group.add(body);
+
+  // head
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.065, 10, 8),
+    new THREE.MeshStandardMaterial({ color: 0x221612, roughness: 0.5, metalness: 0.3 })
+  );
+  head.position.set(0.12, 0.01, 0);
+  group.add(head);
+
+  // compound eyes (large red)
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff3a20 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), eyeMat);
+  eyeL.position.set(0.135, 0.02, -0.045);
+  eyeL.scale.set(1, 0.95, 0.9);
+  group.add(eyeL);
+  const eyeR = eyeL.clone();
+  eyeR.position.z = 0.045;
+  group.add(eyeR);
+
+  // wings — 4 translucent planes; animated
+  const wingMat = new THREE.MeshBasicMaterial({
+    color: 0xd8eaff, transparent: true, opacity: 0.35,
+    side: THREE.DoubleSide,
+  });
+  const wingGeo = new THREE.PlaneGeometry(0.18, 0.10);
+  const wings = [];
+  for (let s = -1; s <= 1; s += 2) {
+    for (let f = 0; f < 2; f++) {
+      const w = new THREE.Mesh(wingGeo, wingMat.clone());
+      const pivot = new THREE.Group();
+      pivot.position.set(-0.02 + f * 0.04, 0.07, s * 0.06);
+      w.position.set(0, 0, s * 0.10);
+      pivot.add(w);
+      group.add(pivot);
+      wings.push({ pivot, mesh: w, side: s });
+    }
+  }
+
+  // thruster trail (small glow behind)
+  const trailMat = new THREE.MeshBasicMaterial({
+    color: 0x4affd4, transparent: true, opacity: 0.6,
+  });
+  const trail = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), trailMat);
+  trail.position.set(-0.1, 0, 0);
+  group.add(trail);
+
+  // physics body
+  const pos = new CANNON.Vec3(
+    (Math.random() - 0.5) * 2 * CFG.spawnRadius,
+    1.5 + Math.random() * 1.5,
+    (Math.random() - 0.5) * 2 * CFG.spawnRadius
+  );
+  const cGroup = flyGroupFor(laneIdx);
+  const pBody = new CANNON.Body({
+    mass: 0.08,
+    shape: new CANNON.Sphere(0.09),
+    position: pos,
+    linearDamping: 0.35,
+    angularDamping: 0.7,
+    collisionFilterGroup: cGroup,
+    collisionFilterMask:  G_WORLD, // flies only collide with world, not each other
+  });
+  world.addBody(pBody);
+
+  return {
+    group, body, bodyMat, wings, trail, trailMat,
+    pBody,
+    alive: true,
+    bites: 0,
+    totalProx: 0,
+    minDist: Infinity,
+    ticks: 0,
+    lastBiteT: -999,
+  };
+}
+
+function removeFly(fly) {
+  world.removeBody(fly.pBody);
+  scene.remove(fly.group);
+  fly.group.traverse(o => {
+    if (o.geometry) o.geometry.dispose?.();
+    if (o.material) {
+      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose?.());
+      else o.material.dispose?.();
+    }
+  });
+}
+
+// ---------- sensing / acting ----------
+function sense(fly, phase) {
+  const p = fly.pBody.position;
+  const v = fly.pBody.velocity;
+  const dx = applePos.x - p.x;
+  const dy = applePos.y - p.y;
+  const dz = applePos.z - p.z;
+  const dist = Math.sqrt(dx*dx + dy*dy + dz*dz) + 1e-5;
+  const inv = 1 / dist;
+  const buf = new Float32Array(N_IN);
+  // normalized direction to apple
+  buf[0] = clamp(dx * inv, -1, 1);
+  buf[1] = clamp(dy * inv, -1, 1);
+  buf[2] = clamp(dz * inv, -1, 1);
+  // inverse distance (proximity cue)
+  buf[3] = clamp(1 / (1 + dist), 0, 1);
+  // velocity (scaled)
+  buf[4] = clamp(v.x / 4, -1, 1);
+  buf[5] = clamp(v.y / 4, -1, 1);
+  buf[6] = clamp(v.z / 4, -1, 1);
+  // bias
+  buf[7] = 1;
+  // close-range whisker
+  buf[8] = clamp(1 / (1 + dist * dist), 0, 1);
+  // endogenous rhythm (helps wing-beat style control)
+  buf[9] = Math.sin(phase);
+  return buf;
+}
+
+function act(fly, outputs) {
+  // output pairs → antagonistic thrust
+  const T = CFG.thrust;
+  const fx = (outputs[0] - outputs[1]) * T;
+  const fy = (outputs[2] - outputs[3]) * T;
+  const fz = (outputs[4] - outputs[5]) * T;
+  fly.pBody.applyForce(new CANNON.Vec3(fx, fy, fz), fly.pBody.position);
+
+  // arena soft wall — spring back if outside radius
+  const p = fly.pBody.position;
+  const xz = Math.sqrt(p.x*p.x + p.z*p.z);
+  if (xz > CFG.arenaRadius) {
+    const over = xz - CFG.arenaRadius;
+    const k = 4.0;
+    const fwx = -p.x / xz * over * k;
+    const fwz = -p.z / xz * over * k;
+    fly.pBody.applyForce(new CANNON.Vec3(fwx, 0, fwz), fly.pBody.position);
+  }
+  if (p.y < 0.3) {
+    fly.pBody.applyForce(new CANNON.Vec3(0, 2.0, 0), fly.pBody.position);
+  }
+  if (p.y > 5) {
+    fly.pBody.applyForce(new CANNON.Vec3(0, -2.0, 0), fly.pBody.position);
+  }
+}
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// ---------- population / GA ----------
+let population = [];
+let generation = 0;
+let trialTime = 0;
+let phaseT = 0;
+let running = false;
+let allTimeBest = 0;
+let history = [];
+let startedAt = Date.now();
+
+function spawnPop(fromNets) {
+  for (const ind of population) if (ind.fly) removeFly(ind.fly);
+  population = [];
+  for (let i = 0; i < CFG.pop; i++) {
+    const net = (fromNets && fromNets[i]) || new LIFNet(N_IN, CFG.N, N_OUT, CFG.sparsity);
+    net.resetState();
+    const fly = makeFly(i);
+    population.push({ net, fly, fitness: 0 });
+  }
+  randomizeAppleOnTable();
+}
+
+function randomizeAppleOnTable() {
+  const r = 0.45 + Math.random() * 0.45;
+  const a = Math.random() * Math.PI * 2;
+  applePos.set(Math.cos(a) * r, 0.9 + 0.04 + 0.18, Math.sin(a) * r);
+  appleGroup.position.copy(applePos);
+}
+
+function evaluateStep(dt) {
+  phaseT += dt * 4;
+  for (const ind of population) {
+    if (!ind.fly.alive) continue;
+    const inputs = sense(ind.fly, phaseT);
+    const out = ind.net.step(inputs, dt);
+    act(ind.fly, out);
+
+    // proximity accumulation
+    const p = ind.fly.pBody.position;
+    const dx = applePos.x - p.x, dy = applePos.y - p.y, dz = applePos.z - p.z;
+    const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    if (d < ind.fly.minDist) ind.fly.minDist = d;
+    // closer = more reward per tick
+    ind.fly.totalProx += (1 / (1 + d)) * dt;
+
+    // bite
+    if (d < CFG.biteRadius) {
+      if (trialTime - ind.fly.lastBiteT > 0.4) {
+        ind.fly.bites++;
+        ind.fly.lastBiteT = trialTime;
+      }
+    }
+    ind.fly.ticks++;
+  }
+}
+
+function finalizeGen() {
+  for (const ind of population) {
+    const f = ind.fly;
+    // reward: integrated proximity (main) + bites (bonus) + closest-ever (exploration)
+    ind.fitness = f.totalProx + f.bites * 3.0 + Math.max(0, 4 - f.minDist) * 0.5;
+  }
+  population.sort((a, b) => b.fitness - a.fitness);
+
+  const best = population[0].fitness;
+  const mean = population.reduce((s, p) => s + p.fitness, 0) / population.length;
+  const variance = population.reduce((s, p) => s + (p.fitness - mean) ** 2, 0) / population.length;
+  const std = Math.sqrt(variance);
+
+  const newRecord = best > allTimeBest;
+  if (newRecord) allTimeBest = best;
+
+  const leaderB = population[0].fly.bites;
+  logLine(
+    `gen ${generation}: best <b>${best.toFixed(1)}</b> · bites <b>${leaderB}</b> · mean <b>${mean.toFixed(1)}</b>`,
+    newRecord ? 'rec' : (best > 2 ? 'hi' : '')
+  );
+
+  history.push({ gen: generation, best, mean, std });
+  if (history.length > 120) history.shift();
+
+  document.getElementById('sBest').textContent    = best.toFixed(2);
+  document.getElementById('sMean').textContent    = mean.toFixed(2);
+  document.getElementById('sStd').textContent     = std.toFixed(2);
+  document.getElementById('sAllBest').textContent = allTimeBest.toFixed(2);
+  document.getElementById('sGen').textContent     = generation;
+  drawGraph();
+
+  autosaveChampion();
+
+  // breed
+  const nextNets = [];
+  nextNets.push(population[0].net.clone());
+  nextNets.push(population[1].net.clone());
+  while (nextNets.length < CFG.pop) {
+    const a = tournament(3);
+    const b = tournament(3);
+    const child = LIFNet.crossover(a.net, b.net);
+    child.mutate(CFG.mutRate, CFG.mutStrength);
+    nextNets.push(child);
+  }
+  generation++;
+  trialTime = 0;
+  phaseT = 0;
+  spawnPop(nextNets);
+}
+
+function tournament(k) {
+  let best = null;
+  for (let i = 0; i < k; i++) {
+    const c = population[Math.floor(Math.random() * population.length)];
+    if (!best || c.fitness > best.fitness) best = c;
+  }
+  return best;
+}
+
+// ---------- fitness graph ----------
+const graphCanvas = document.getElementById('graph');
+const gctx = graphCanvas.getContext('2d');
+function drawGraph() {
+  const w = graphCanvas.width  = graphCanvas.clientWidth * devicePixelRatio;
+  const h = graphCanvas.height = graphCanvas.clientHeight * devicePixelRatio;
+  gctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = graphCanvas.clientWidth, H = graphCanvas.clientHeight;
+  gctx.clearRect(0, 0, W, H);
+  if (history.length < 2) return;
+  const maxV = Math.max(...history.map(h => h.best), 2);
+  gctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  gctx.lineWidth = 1;
+  for (let y = 0; y < 4; y++) {
+    gctx.beginPath(); gctx.moveTo(0, y * H / 4); gctx.lineTo(W, y * H / 4); gctx.stroke();
+  }
+  gctx.strokeStyle = '#6b7588';
+  gctx.lineWidth = 1;
+  gctx.beginPath();
+  history.forEach((p, i) => {
+    const x = (i / Math.max(1, history.length - 1)) * W;
+    const y = H - (p.mean / maxV) * H;
+    i === 0 ? gctx.moveTo(x, y) : gctx.lineTo(x, y);
+  });
+  gctx.stroke();
+  gctx.strokeStyle = '#4affd4';
+  gctx.lineWidth = 1.5;
+  gctx.beginPath();
+  history.forEach((p, i) => {
+    const x = (i / Math.max(1, history.length - 1)) * W;
+    const y = H - (p.best / maxV) * H;
+    i === 0 ? gctx.moveTo(x, y) : gctx.lineTo(x, y);
+  });
+  gctx.stroke();
+}
+
+// ---------- spike raster ----------
+const rasterCanvas = document.getElementById('raster');
+const rctx = rasterCanvas.getContext('2d');
+const RASTER_WINDOW = 2.0; // seconds
+let rasterEvents = []; // [{t, neuron}]
+function pushRaster(neuron, t) {
+  rasterEvents.push({ t, neuron });
+}
+function pruneRaster(now) {
+  const cutoff = now - RASTER_WINDOW;
+  let i = 0;
+  while (i < rasterEvents.length && rasterEvents[i].t < cutoff) i++;
+  if (i > 0) rasterEvents = rasterEvents.slice(i);
+}
+function drawRaster(now, N) {
+  const w = rasterCanvas.width  = rasterCanvas.clientWidth * devicePixelRatio;
+  const h = rasterCanvas.height = rasterCanvas.clientHeight * devicePixelRatio;
+  rctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = rasterCanvas.clientWidth, H = rasterCanvas.clientHeight;
+  rctx.clearRect(0, 0, W, H);
+  // motor band shading for first N_OUT rows
+  rctx.fillStyle = 'rgba(74,255,212,0.06)';
+  rctx.fillRect(0, 0, W, (N_OUT / N) * H);
+  // axis
+  rctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  rctx.beginPath();
+  rctx.moveTo(0, (N_OUT / N) * H);
+  rctx.lineTo(W, (N_OUT / N) * H);
+  rctx.stroke();
+  // spikes
+  const start = now - RASTER_WINDOW;
+  for (const ev of rasterEvents) {
+    const x = ((ev.t - start) / RASTER_WINDOW) * W;
+    const y = (ev.neuron / N) * H;
+    rctx.fillStyle = ev.neuron < N_OUT ? '#4affd4' : '#88ccff';
+    rctx.fillRect(x, y, 1.2, 1.2);
+  }
+  // labels
+  rctx.fillStyle = '#6b7588';
+  rctx.font = '9px "JetBrains Mono", monospace';
+  rctx.fillText('motor', 4, 10);
+  rctx.fillText('interneuron', 4, (N_OUT / N) * H + 10);
+}
+
+// ---------- visual sync ----------
+function syncVisuals(dt) {
+  // leader
+  let leader = null;
+  for (const ind of population) {
+    if (!ind.fly.alive) continue;
+    const p = ind.fly.pBody.position;
+    const dx = applePos.x - p.x, dy = applePos.y - p.y, dz = applePos.z - p.z;
+    const d2 = dx*dx + dy*dy + dz*dz;
+    ind.fly._d2 = d2;
+  }
+  let leadBites = -1;
+  for (const ind of population) {
+    if (!ind.fly.alive) continue;
+    if (ind.fly.bites > leadBites ||
+        (ind.fly.bites === leadBites && (!leader || ind.fly._d2 < leader.fly._d2))) {
+      leader = ind; leadBites = ind.fly.bites;
+    }
+  }
+
+  const now = performance.now() / 1000;
+  for (const ind of population) {
+    const fly = ind.fly;
+    const b = fly.pBody;
+    fly.group.position.set(b.position.x, b.position.y, b.position.z);
+    // orient toward velocity direction (local +X forward)
+    const vLen = Math.sqrt(b.velocity.x**2 + b.velocity.y**2 + b.velocity.z**2);
+    if (vLen > 0.1) {
+      const yaw = Math.atan2(-b.velocity.z, b.velocity.x);
+      const pitch = Math.atan2(b.velocity.y, Math.sqrt(b.velocity.x**2 + b.velocity.z**2));
+      fly.group.rotation.set(0, yaw, pitch * 0.4);
+    }
+
+    // wings flap
+    const flapFreq = 40 + Math.min(60, vLen * 20);
+    const flap = Math.sin(now * flapFreq * 2 * Math.PI * 0.08);
+    for (const w of fly.wings) {
+      w.pivot.rotation.x = flap * w.side * 0.6;
+    }
+
+    // leader visuals
+    const isLeader = ind === leader;
+    const targetEmis = fly.alive ? (isLeader ? 0.9 : 0.3) : 0.05;
+    fly.bodyMat.emissiveIntensity += (targetEmis - fly.bodyMat.emissiveIntensity) * 0.08;
+    if (isLeader) fly.bodyMat.emissive.setHex(0x4affd4);
+    else          fly.bodyMat.emissive.setHex(0x1a0808);
+
+    // trail pulse
+    const speed = vLen;
+    fly.trailMat.opacity = Math.min(0.85, 0.2 + speed * 0.15);
+  }
+
+  // apple halo pulse
+  if (appleGroup._halo) {
+    appleGroup._halo.scale.setScalar(1 + Math.sin(now * 3) * 0.08);
+    appleGroup._halo.material.opacity = 0.4 + Math.sin(now * 3) * 0.15;
+  }
+
+  // raster — leader's spikes
+  if (leader) {
+    const sp = leader.net.spikes;
+    for (let n = 0; n < leader.net.N; n++) {
+      if (sp[n]) pushRaster(n, now);
+    }
+    pruneRaster(now);
+    drawRaster(now, leader.net.N);
+
+    document.getElementById('sInputs').textContent   = leader.net.nIn;
+    document.getElementById('sNeurons').textContent  = leader.net.N;
+    document.getElementById('sOutputs').textContent  = leader.net.nOut;
+    document.getElementById('sSynapses').textContent = leader.net.totalSynapses();
+    document.getElementById('sRate').textContent     = leader.net.meanRate().toFixed(1) + ' Hz';
+  }
+}
+
+// ---------- camera ----------
+const CAM = { mode: 'follow' };
+const camTarget = new THREE.Vector3(0, 1.2, 0);
+const camDesired = new THREE.Vector3();
+function updateCamera(dt) {
+  let leader = null;
+  let bestScore = -Infinity;
+  for (const ind of population) {
+    if (!ind.fly.alive) continue;
+    const score = ind.fly.bites * 100 + ind.fly.totalProx;
+    if (score > bestScore) { bestScore = score; leader = ind; }
+  }
+  const focus = leader
+    ? new THREE.Vector3(leader.fly.pBody.position.x, leader.fly.pBody.position.y, leader.fly.pBody.position.z)
+    : applePos.clone();
+
+  camTarget.lerp(focus, 0.05);
+  controls.target.copy(camTarget);
+
+  if (CAM.mode === 'follow') {
+    camDesired.set(camTarget.x + 3.5, camTarget.y + 1.2, camTarget.z + 3.5);
+    camera.position.lerp(camDesired, 0.03);
+  } else if (CAM.mode === 'top') {
+    camDesired.set(camTarget.x, 7, camTarget.z + 0.01);
+    camera.position.lerp(camDesired, 0.06);
+  }
+  controls.update();
+}
+
+// ---------- main loop ----------
+let lastT = performance.now();
+let fpsSmoothed = 60;
+const FIXED_STEP = 1 / 60;
+let accumulator = 0;
+
+function loop(now) {
+  const rawDt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  fpsSmoothed = fpsSmoothed * 0.9 + (1 / Math.max(rawDt, 0.001)) * 0.1;
+  document.getElementById('fps').textContent = fpsSmoothed.toFixed(0) + ' fps';
+
+  if (running) {
+    const speedMul = CFG.simSpeed;
+    accumulator += rawDt * speedMul;
+    let steps = 0;
+    while (accumulator >= FIXED_STEP && steps < 10) {
+      evaluateStep(FIXED_STEP);
+      world.step(FIXED_STEP);
+      trialTime += FIXED_STEP;
+      accumulator -= FIXED_STEP;
+      steps++;
+      if (trialTime >= CFG.trialSec) {
+        finalizeGen();
+        accumulator = 0;
+        break;
+      }
+    }
+  }
+
+  syncVisuals(rawDt);
+  updateCamera(rawDt);
+
+  // wall clock
+  const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+  const hh = String(Math.floor(elapsed/3600)).padStart(2,'0');
+  const mm = String(Math.floor(elapsed/60) % 60).padStart(2,'0');
+  const ss = String(elapsed % 60).padStart(2,'0');
+  document.getElementById('wallclock').textContent = `${hh}:${mm}:${ss}`;
+
+  // HUD
+  let alive = 0;
+  let curBest = -Infinity;
+  let meanD = 0;
+  let leadBites = 0;
+  for (const ind of population) {
+    if (ind.fly.alive) alive++;
+    const p = ind.fly.pBody.position;
+    const dx = applePos.x - p.x, dy = applePos.y - p.y, dz = applePos.z - p.z;
+    const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    const score = ind.fly.totalProx + ind.fly.bites * 3.0;
+    if (score > curBest) { curBest = score; leadBites = ind.fly.bites; }
+    meanD += d;
+  }
+  meanD /= Math.max(1, population.length);
+  document.getElementById('ovGen').textContent = generation;
+  document.getElementById('ovTrial').textContent = trialTime.toFixed(2) + 's';
+  document.getElementById('ovLive').textContent = alive;
+  document.getElementById('ovPop').textContent = population.length;
+  document.getElementById('ovBest').textContent = Number.isFinite(curBest) ? curBest.toFixed(1) : '—';
+  document.getElementById('ovMean').textContent = meanD.toFixed(2) + 'm';
+  document.getElementById('ovBites').textContent = leadBites;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---------- log ----------
+const logEl = document.getElementById('log');
+function logLine(html, cls) {
+  const d = document.createElement('div');
+  if (cls) d.className = cls;
+  const t = new Date();
+  const ts = t.toTimeString().slice(0, 8);
+  d.innerHTML = `<span style="color:#3f4458">[${ts}]</span> ${html}`;
+  logEl.appendChild(d);
+  while (logEl.children.length > 80) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ---------- reset ----------
+function reset(fresh = true) {
+  if (fresh) {
+    generation = 0;
+    history = [];
+    allTimeBest = 0;
+    rasterEvents = [];
+    logLine('reset · fresh cohort initialized');
+  }
+  trialTime = 0;
+  phaseT = 0;
+  spawnPop(null);
+  drawGraph();
+}
+
+// ---------- resize ----------
+function resize() {
+  const main = document.querySelector('main');
+  const w = main.clientWidth, h = main.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe(document.querySelector('main'));
+resize();
+
+// ---------- wiring ----------
+document.getElementById('btnRun').addEventListener('click', () => {
+  running = true; logLine('running…');
+});
+document.getElementById('btnPause').addEventListener('click', () => {
+  running = false; logLine('paused');
+});
+document.getElementById('btnStep').addEventListener('click', () => {
+  if (population.length) finalizeGen();
+});
+document.getElementById('btnReset').addEventListener('click', () => reset(true));
+
+function bindSlider(id, lblId, key, fmt) {
+  const el = document.getElementById(id);
+  const lbl = document.getElementById(lblId);
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value);
+    CFG[key] = v;
+    lbl.textContent = fmt ? fmt(v) : v;
+  });
+}
+bindSlider('slMut',   'lblMut',   'mutRate',     v => v.toFixed(2));
+bindSlider('slMutS',  'lblMutS',  'mutStrength', v => v.toFixed(2));
+bindSlider('slTrial', 'lblTrial', 'trialSec');
+bindSlider('slSpeed', 'lblSpeed', 'simSpeed',    v => v.toFixed(0) + '×');
+document.getElementById('slPop').addEventListener('input', e => {
+  CFG.pop = parseInt(e.target.value);
+  document.getElementById('lblPop').textContent = CFG.pop;
+  reset(true);
+});
+document.getElementById('slN').addEventListener('input', e => {
+  CFG.N = parseInt(e.target.value);
+  document.getElementById('lblN').textContent = CFG.N;
+  reset(true);
+});
+document.getElementById('slSp').addEventListener('input', e => {
+  CFG.sparsity = parseFloat(e.target.value);
+  document.getElementById('lblSp').textContent = CFG.sparsity.toFixed(2);
+  reset(true);
+});
+document.getElementById('slG').addEventListener('input', e => {
+  CFG.gravity = parseFloat(e.target.value);
+  document.getElementById('lblG').textContent = CFG.gravity.toFixed(1);
+  world.gravity.set(0, -CFG.gravity, 0);
+});
+
+// camera buttons
+const camBtns = {
+  follow: document.getElementById('btnCamFollow'),
+  free:   document.getElementById('btnCamFree'),
+  top:    document.getElementById('btnCamOver'),
+};
+function setCam(mode) {
+  CAM.mode = mode;
+  for (const k in camBtns) camBtns[k].classList.toggle('active', k === mode);
+}
+camBtns.follow.addEventListener('click', () => setCam('follow'));
+camBtns.free.addEventListener('click',   () => setCam('free'));
+camBtns.top.addEventListener('click',    () => setCam('top'));
+
+// ---------- brain I/O ----------
+function autosaveKey() { return `flysim_champion_N${CFG.N}_sp${CFG.sparsity.toFixed(2)}`; }
+
+function buildChampionPayload() {
+  const best = population[0];
+  return {
+    type: 'flysim-brain',
+    version: 1,
+    timestamp: new Date().toISOString(),
+    generation, fitness: best.fitness,
+    allTimeBest,
+    N: CFG.N, sparsity: CFG.sparsity,
+    net: best.net.toJSON(),
+  };
+}
+
+function seedFromNet(net, meta) {
+  const nets = [net.clone()];
+  for (let i = 1; i < CFG.pop; i++) {
+    const c = net.clone();
+    c.mutate(CFG.mutRate, CFG.mutStrength * 0.5);
+    nets.push(c);
+  }
+  generation  = (meta && meta.generation)  || 0;
+  allTimeBest = (meta && meta.allTimeBest) || (meta && meta.fitness) || 0;
+  trialTime = 0;
+  phaseT = 0;
+  spawnPop(nets);
+  drawGraph();
+  document.getElementById('sAllBest').textContent = allTimeBest.toFixed(2);
+  document.getElementById('sGen').textContent = generation;
+}
+
+function exportChampion() {
+  if (!population.length) { logLine('nothing to export yet'); return; }
+  const pop = [...population].sort((a,b) => b.fitness - a.fitness);
+  const saved = population[0];
+  population[0] = pop[0];
+  const payload = buildChampionPayload();
+  population[0] = saved;
+  const bestScore = Math.max(payload.fitness || 0, payload.allTimeBest || 0);
+  const name = `flysim-brain-N${CFG.N}-gen${generation}-fit${bestScore.toFixed(1)}.json`;
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  logLine(`exported <b>${name}</b>`, 'hi');
+}
+
+async function importChampion(file) {
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if (data.type !== 'flysim-brain') throw new Error('not a flysim brain file');
+    if (!data.net || !data.net.W_in) throw new Error('malformed net');
+    if (typeof data.N === 'number' && data.N !== CFG.N) {
+      CFG.N = data.N;
+      document.getElementById('slN').value = data.N;
+      document.getElementById('lblN').textContent = data.N;
+    }
+    if (typeof data.sparsity === 'number') {
+      CFG.sparsity = data.sparsity;
+      document.getElementById('slSp').value = data.sparsity;
+      document.getElementById('lblSp').textContent = data.sparsity.toFixed(2);
+    }
+    const net = LIFNet.fromJSON(data.net);
+    seedFromNet(net, data);
+    logLine(`imported · gen <b>${data.generation||0}</b> fit <b>${(data.fitness||0).toFixed(2)}</b>`, 'rec');
+    updateAutosaveLabel();
+  } catch (e) {
+    logLine(`import failed · ${e.message}`, 'hi');
+  }
+}
+
+function autosaveChampion() {
+  try {
+    localStorage.setItem(autosaveKey(), JSON.stringify(buildChampionPayload()));
+    updateAutosaveLabel();
+  } catch (e) {}
+}
+
+function loadAutosave() {
+  try {
+    const raw = localStorage.getItem(autosaveKey());
+    if (!raw) { logLine('no autosave for this brain shape'); return; }
+    const data = JSON.parse(raw);
+    const net = LIFNet.fromJSON(data.net);
+    seedFromNet(net, data);
+    logLine(`autosave loaded · gen <b>${data.generation}</b> fit <b>${data.fitness.toFixed(2)}</b>`, 'rec');
+  } catch (e) {
+    logLine(`autosave load failed · ${e.message}`, 'hi');
+  }
+}
+
+function clearAutosave() {
+  try { localStorage.removeItem(autosaveKey()); } catch (e) {}
+  logLine('autosave cleared');
+  updateAutosaveLabel();
+}
+
+function updateAutosaveLabel() {
+  const el = document.getElementById('sAutosave');
+  try {
+    const raw = localStorage.getItem(autosaveKey());
+    if (!raw) { el.textContent = '—'; return; }
+    const data = JSON.parse(raw);
+    el.textContent = `g${data.generation} · ${data.fitness.toFixed(1)}`;
+  } catch (e) { el.textContent = '—'; }
+}
+
+document.getElementById('btnExport').addEventListener('click', exportChampion);
+document.getElementById('btnImport').addEventListener('click', () => {
+  document.getElementById('fileImport').click();
+});
+document.getElementById('fileImport').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) importChampion(f);
+  e.target.value = '';
+});
+document.getElementById('btnLoadAuto').addEventListener('click', loadAutosave);
+document.getElementById('btnClearAuto').addEventListener('click', clearAutosave);
+
+// ---------- init ----------
+logLine('booted · musca-electrica ready');
+logLine('press <b>run</b> to start · watch the raster for spiking activity');
+reset(true);
+updateAutosaveLabel();
+document.getElementById('loading').classList.add('hidden');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

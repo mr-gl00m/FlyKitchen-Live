@@ -1,0 +1,276 @@
+Tue Apr 21 18:17:11 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 93. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:11 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 27. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:14 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 117. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:14 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 21. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:18 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 39. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:18 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:21 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 75. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:24 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 75. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:28 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 4. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:28 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:31 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 75. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:34 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 4. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:34 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:38 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 106. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:41 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 106. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:44 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 3. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:44 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:48 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 4. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:17:48 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:51 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 82. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:54 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 70. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:17:58 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 76. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:01 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 64. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:18:01 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 22. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:04 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 70. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:18:04 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 4. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:08 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 4. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:18:08 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:11 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 88. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:14 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 58. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:18:14 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 9. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:18 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 112. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:21 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 64. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:18:21 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:24 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 88. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:28 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 58. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:31 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 118. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:34 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 64. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:38 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 64. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:41 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 70. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:44 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 76. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:48 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 64. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:51 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 70. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:54 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 70. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:18:58 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 58. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:01 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:04 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 58. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:08 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 46. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:11 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 58. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:14 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:18 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 46. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:21 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:24 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:28 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:31 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:19:34 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 52. The simulation is unstable. Time = 0.0100.
+
+Tue Apr 21 18:26:18 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 81. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:18 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 81. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:22 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 51. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:26:26 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 46. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:26:26 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 3. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:26 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 58. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:29 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 3. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:29 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 21. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:30 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 3. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:30 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 3. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:30 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:30 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 45. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:34 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 69. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:34 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 9. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:38 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:38 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 40. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:42 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 63. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:42 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 22. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:46 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 57. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:26:50 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 57. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:50 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 10. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:26:54 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 40. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:26:58 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 3. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:27:02 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 63. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:02 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 69. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:06 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 64. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:27:10 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 63. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:10 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 4. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:14 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 63. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:14 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 10. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:18 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 15. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:27:22 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 81. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:22 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 45. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:26 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 9. The simulation is unstable. Time = 0.0140.
+
+Tue Apr 21 18:27:30 2026
+WARNING: Nan, Inf or huge value in QACC at DOF 94. The simulation is unstable. Time = 0.0120.
+
+Tue Apr 21 18:27:30 2026
+WARNING: Nan, Inf or huge value in QVEL at DOF 45. The simulation is unstable. Time = 0.0120.
+

@@ -1,0 +1,17 @@
+[project]
+name = "fly-kitchen"
+version = "0.1.0"
+description = "MuJoCo physics + vectorized LIF spiking brains + GA, streamed live to a browser viewer over WebSocket."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Cid" }]
+dependencies = [
+    "mujoco>=3.1",
+    "numpy>=1.26",
+    "websockets>=12.0",
+]
+
+# Single-script app, not an installable package; uv just manages the env.
+[tool.uv]
+package = false
