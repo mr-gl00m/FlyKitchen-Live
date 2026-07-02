@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>FLY-LIVE // the mapped connectome, embodied</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root{
+    --bg:#07080e; --panel:#0d1019; --line:#1e2438; --ink:#f1e4cf; --dim:#6b7588;
+    --accent:#4affd4; --gold:#ffd447; --hot:#ff6a2a; --red:#ff5544; --cool:#88ccff;
+    --grn:#7fc76b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:'JetBrains Mono','Fira Code','Courier New',monospace;font-size:13px;overflow:hidden;}
+  body{background-image:linear-gradient(rgba(255,255,255,0.01) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.01) 1px,transparent 1px);background-size:24px 24px;}
+  .app{display:grid;grid-template-columns:270px 1fr 320px;grid-template-rows:40px 1fr 26px;
+    height:100vh;gap:1px;background:var(--line);}
+  header,footer,aside,main{background:var(--bg);}
+  header{grid-column:1/-1;display:flex;align-items:center;padding:0 14px;gap:14px;
+    border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:0.14em;font-size:11px;}
+  header .logo{color:var(--accent);font-weight:700;text-shadow:0 0 12px rgba(74,255,212,0.4);}
+  header .logo::before{content:"●";color:var(--gold);margin-right:6px;animation:blink 1.4s infinite;}
+  @keyframes blink{0%,60%{opacity:1;}61%,100%{opacity:0.2;}}
+  header .sep{color:var(--dim);}
+  header .meta{color:var(--dim);} header .meta b{color:var(--ink);font-weight:400;}
+  header .conn{color:var(--red);} header .conn.ok{color:var(--grn);}
+  aside{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;}
+  aside.left{border-right:1px solid var(--line);} aside.right{border-left:1px solid var(--line);}
+  .block h3{font-size:10px;text-transform:uppercase;letter-spacing:0.2em;color:var(--dim);
+    margin:0 0 8px 0;font-weight:400;border-bottom:1px dashed var(--line);padding-bottom:4px;}
+  .stat{display:flex;justify-content:space-between;padding:3px 0;font-variant-numeric:tabular-nums;}
+  .stat .k{color:var(--dim);} .stat .v{color:var(--ink);}
+  .stat .v.good{color:var(--accent);} .stat .v.gold{color:var(--gold);} .stat .v.hot{color:var(--hot);}
+  p.note{color:var(--dim);font-size:11px;line-height:1.55;margin:0;}
+  p.note b{color:var(--ink);font-weight:400;} p.note .g{color:var(--gold);} p.note .a{color:var(--accent);}
+  button{background:transparent;color:var(--ink);border:1px solid var(--line);font-family:inherit;
+    font-size:11px;padding:6px 10px;text-transform:uppercase;letter-spacing:0.1em;cursor:pointer;transition:all .12s;}
+  button:hover{border-color:var(--accent);color:var(--accent);}
+  button.primary{border-color:var(--accent);color:var(--accent);}
+  button.primary:hover{background:var(--accent);color:var(--bg);}
+  button.warn:hover{border-color:var(--red);color:var(--red);}
+  .row{display:flex;gap:6px;} .row button{flex:1;}
+  main{position:relative;overflow:hidden;}
+  #stage{display:block;width:100%;height:100%;}
+  .overlay{position:absolute;top:12px;left:12px;font-size:10px;text-transform:uppercase;
+    letter-spacing:0.15em;color:var(--dim);pointer-events:none;line-height:1.9;}
+  .overlay b{color:var(--ink);font-weight:400;} .overlay .mode{color:var(--gold);font-weight:700;}
+  .badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);border-radius:2px;letter-spacing:0.14em;}
+  .badge.search{color:var(--cool);border-color:#2a3450;}
+  .badge.home{color:var(--accent);border-color:#1c4a44;}
+  .badge.feed{color:var(--gold);border-color:#5a4a10;background:rgba(255,212,71,0.08);}
+  .meter{height:16px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;margin:2px 0 4px;}
+  .meter .fill{position:absolute;left:0;top:0;bottom:0;width:0%;transition:width .1s linear;}
+  .meter .thresh{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--red);opacity:.8;}
+  .meter.mn9 .fill{background:linear-gradient(90deg,#3a2a10,var(--gold));}
+  .meter.sugar .fill{background:linear-gradient(90deg,#123,#4affd4);}
+  .meter.energy .fill{background:linear-gradient(90deg,#3a1a1a,var(--grn));}
+  .metercap{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);}
+  .metercap b{color:var(--ink);font-weight:400;}
+  canvas.spark{width:100%;height:56px;background:var(--panel);border:1px solid var(--line);}
+  .log{height:150px;overflow-y:auto;font-size:10px;background:var(--panel);border:1px solid var(--line);
+    padding:6px 8px;line-height:1.5;}
+  .log div{color:var(--dim);} .log div b{color:var(--ink);font-weight:400;}
+  .log div.feed b{color:var(--gold);} .log div.hi b{color:var(--accent);}
+  .disc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(7,8,14,0.93);color:var(--red);font-size:12px;text-transform:uppercase;
+    letter-spacing:0.2em;z-index:10;flex-direction:column;gap:12px;text-align:center;}
+  .disc.hidden{display:none;} .disc .hint{color:var(--dim);font-size:10px;max-width:420px;line-height:1.7;}
+  code{color:var(--ink);}
+  footer{grid-column:1/-1;display:flex;align-items:center;padding:0 14px;gap:20px;font-size:10px;
+    text-transform:uppercase;letter-spacing:0.15em;color:var(--dim);border-top:1px solid var(--line);}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">FLY-LIVE</div><span class="sep">//</span>
+    <span class="meta">flywire v783 connectome · <b>138,639</b> neurons · mujoco</span>
+    <span class="sep">//</span>
+    <span class="meta conn" id="conn">DISCONNECTED</span>
+    <span class="sep" style="margin-left:auto"></span>
+    <span class="meta">realtime <b id="rt">—</b>×</span>
+  </header>
+
+  <aside class="left">
+    <div class="block">
+      <h3>The loop</h3>
+      <p class="note">This is the <b>real mapped fly brain</b> driving a body in the sim. Each tick the
+        droplet's nearness sets the firing rate of the <a>sugar-sensing neurons</a>; the connectome
+        cascades that signal <a>sugar → SEZ → MN9</a>, the <span class="g">proboscis motor neuron</span>;
+        MN9 firing triggers feeding. That pathway is the one the Shiu et al. paper validated against
+        live flies. No genetic algorithm, no rules.</p>
+    </div>
+    <div class="block">
+      <h3>Control</h3>
+      <div class="row"><button class="primary" id="btnRun">Run</button><button id="btnPause">Pause</button></div>
+      <div class="row" style="margin-top:6px"><button class="warn" id="btnReset">Reset</button></div>
+    </div>
+    <div class="block">
+      <h3>What is what</h3>
+      <p class="note"><b>steering</b> (finding the droplet) is a bridge, not the connectome: two virtual
+        taste antennae, classic tropotaxis. <b>the decision to eat</b> is the connectome: MN9. The v783
+        map is brain-only, so leg/wing output is approximated; the sensorimotor transform is real.</p>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="stage"></canvas>
+    <div class="overlay">
+      <div>state <span class="badge search mode" id="ovMode">—</span></div>
+      <div>bio-time <b id="ovTime">0.0</b>s</div>
+      <div>droplets eaten <b class="mode" id="ovFeeds">0</b></div>
+      <div>fly → droplet <b id="ovDist">—</b> m</div>
+    </div>
+    <div class="disc" id="disc">
+      <div>NO CONNECTION TO THE BRAIN</div>
+      <div class="hint">start the backend:<br><br>
+        <code>uv run fly_live.py</code><br><br>
+        first launch bakes the connectome cache (once): <code>uv run build_connectome.py</code><br>
+        auto-reconnecting on ws://localhost:8766 …</div>
+    </div>
+  </main>
+
+  <aside class="right">
+    <div class="block">
+      <h3>MN9 · proboscis motor neuron</h3>
+      <div class="meter mn9"><div class="fill" id="mMn9"></div><div class="thresh" id="mMn9Thr"></div></div>
+      <div class="metercap"><span>firing rate</span><b id="vMn9">0 Hz</b></div>
+      <p class="note" style="margin-top:6px">red line = feeding threshold. when the mapped pathway pushes MN9
+        past it and food is in reach, the fly <span class="g">extends its proboscis and eats</span>.</p>
+    </div>
+    <div class="block">
+      <h3>Sensory drive · sugar GRNs</h3>
+      <div class="meter sugar"><div class="fill" id="mSug"></div></div>
+      <div class="metercap"><span>taste input</span><b id="vDrive">0 Hz</b></div>
+      <div class="stat"><span class="k">GRN firing</span><span class="v" id="vGrn">0 Hz</span></div>
+    </div>
+    <div class="block">
+      <h3>Whole-brain activity</h3>
+      <canvas class="spark" id="spark"></canvas>
+      <div class="stat"><span class="k">neurons active</span><span class="v good" id="vActive">0</span></div>
+      <div class="stat"><span class="k">mean rate</span><span class="v" id="vMean">0.00 Hz</span></div>
+      <div class="stat"><span class="k">synapses</span><span class="v" id="vSyn">—</span></div>
+    </div>
+    <div class="block">
+      <h3>Fly</h3>
+      <div class="meter energy"><div class="fill" id="mEn"></div></div>
+      <div class="metercap"><span>energy</span><b id="vEn">1.00</b></div>
+    </div>
+    <div class="block">
+      <h3>Event log</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </aside>
+
+  <footer>
+    <span id="ftReady" style="color:var(--grn)">● viewer ready</span>
+    <span>backend: connectome LIF + mujoco</span>
+    <span style="margin-left:auto" id="fps">— fps</span>
+  </footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const WS_URL = "ws://localhost:8766";
+const FLY_Z = 0.03;
+// mujoco (x, y_horiz, z_up) -> three.js (x, y_up, z_horiz)
+const mj = (x,y,z)=>new THREE.Vector3(x, z, y);
+
+// ---------- scene ----------
+const canvas = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setClearColor(0x07080e,1);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07080e, 5, 14);
+const camera = new THREE.PerspectiveCamera(52,1,0.01,100);
+camera.position.set(2.6,2.4,2.8);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.target.set(0,0,0); controls.minDistance=0.6; controls.maxDistance=10;
+
+scene.add(new THREE.AmbientLight(0x39322a,0.7));
+scene.add(new THREE.HemisphereLight(0xffd8aa,0x22283a,0.6));
+const lamp = new THREE.DirectionalLight(0xfff0cc,0.8);
+lamp.position.set(-1.5,3.5,1.2); scene.add(lamp);
+
+// floor with grid
+(()=>{
+  const size=512,c=document.createElement('canvas'); c.width=c.height=size;
+  const g=c.getContext('2d'); g.fillStyle='#141a28'; g.fillRect(0,0,size,size);
+  g.strokeStyle='rgba(100,120,160,0.20)'; g.lineWidth=2; const step=size/8;
+  for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*step,0);g.lineTo(i*step,size);g.moveTo(0,i*step);g.lineTo(size,i*step);g.stroke();}
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(4,4);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(4,4),
+    new THREE.MeshStandardMaterial({map:t,color:0x1c2234,roughness:0.95}));
+  floor.rotation.x=-Math.PI/2; scene.add(floor);
+})();
+// low containment walls (arena_half 1.8)
+(()=>{
+  const H=2.0, wallMat=new THREE.MeshStandardMaterial({color:0x2b2320,roughness:0.95,
+    transparent:true,opacity:0.25,depthWrite:false});
+  const mk=(px,py,sx,sy)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,0.5,sy),wallMat);
+    m.position.copy(mj(px,py,0.25)); scene.add(m);};
+  mk(0,-H,4,0.08); mk(0,H,4,0.08); mk(-H,0,0.08,4); mk(H,0,0.08,4);
+})();
+
+// fly
+const fly = new THREE.Group();
+(()=>{
+  const body=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,10),
+    new THREE.MeshStandardMaterial({color:0x8a5a48,emissive:0x1a0808,emissiveIntensity:0.3,roughness:0.5,metalness:0.2}));
+  body.scale.set(1.5,0.8,0.8); fly.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.03,10,8),
+    new THREE.MeshStandardMaterial({color:0x201612})); head.position.set(0.06,0.006,0); fly.add(head);
+  const eyeMat=new THREE.MeshBasicMaterial({color:0xff3a20});
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,6),eyeMat); eL.position.set(0.07,0.012,-0.02); fly.add(eL);
+  const eR=eL.clone(); eR.position.z=0.02; fly.add(eR);
+  // proboscis: a small tube that extends when feeding
+  const prob=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.06,6),
+    new THREE.MeshBasicMaterial({color:0xffd447}));
+  prob.rotation.z=Math.PI/2; prob.position.set(0.10,-0.01,0); prob.visible=false; fly.add(prob);
+  fly.userData.prob=prob; fly.userData.body=body;
+  const wingMat=new THREE.MeshBasicMaterial({color:0xd8eaff,transparent:true,opacity:0.28,side:THREE.DoubleSide});
+  const wings=[]; for(let s=-1;s<=1;s+=2){const p=new THREE.Group();p.position.set(-0.01,0.03,s*0.02);
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(0.09,0.05),wingMat.clone());w.position.set(0,0,s*0.05);
+    p.add(w);fly.add(p);wings.push({p,s});} fly.userData.wings=wings;
+})();
+scene.add(fly);
+
+// sugar droplet + scent ring
+const droplet = new THREE.Group();
+(()=>{
+  const d=new THREE.Mesh(new THREE.SphereGeometry(0.06,16,12),
+    new THREE.MeshStandardMaterial({color:0xffe07a,emissive:0xffb020,emissiveIntensity:0.9,roughness:0.2}));
+  d.scale.set(1,0.7,1); droplet.add(d);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.25,0.006,6,48),
+    new THREE.MeshBasicMaterial({color:0xffd447,transparent:true,opacity:0.5}));
+  ring.rotation.x=Math.PI/2; ring.position.y=0.002; droplet.add(ring);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,10),
+    new THREE.MeshBasicMaterial({color:0xffcf50,transparent:true,opacity:0.12,depthWrite:false}));
+  droplet.add(glow);
+  droplet.userData={ring,glow,core:d};
+})();
+scene.add(droplet);
+
+// fly trail
+const TRAIL=40, tp=new Float32Array(TRAIL*3), tGeo=new THREE.BufferGeometry();
+tGeo.setAttribute('position',new THREE.BufferAttribute(tp,3)); tGeo.setDrawRange(0,0);
+const trail=new THREE.Line(tGeo,new THREE.LineBasicMaterial({color:0x4affd4,transparent:true,opacity:0.35,depthWrite:false}));
+scene.add(trail); const trailHist=[];
+
+// ---------- websocket ----------
+let ws=null, last=null;
+function connect(){
+  try{ ws=new WebSocket(WS_URL); }catch(e){ setTimeout(connect,1000); return; }
+  ws.onopen=()=>{setConn(true); logLine('connected to the brain','hi');};
+  ws.onclose=()=>{setConn(false); setTimeout(connect,1000);};
+  ws.onmessage=ev=>{ try{const m=JSON.parse(ev.data); if(m.t==='state') onState(m);}catch(e){} };
+}
+connect();
+function send(o){ if(ws&&ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify(o)); }
+function setConn(ok){ const e=document.getElementById('conn');
+  e.textContent=ok?'CONNECTED':'DISCONNECTED'; e.classList.toggle('ok',ok);
+  document.getElementById('disc').classList.toggle('hidden',ok); }
+
+const sparkHist=[];
+function onState(m){
+  last=m;
+  if(Array.isArray(m.events)) for(const e of m.events)
+    logLine(e.kind==='consumed' ? `🍬 <b>${e.msg}</b>` : e.msg, e.kind==='consumed'?'feed':'');
+  if(m.brain){ sparkHist.push(m.brain.active); if(sparkHist.length>160) sparkHist.shift(); }
+}
+
+// ---------- spark ----------
+const spark=document.getElementById('spark'), sx=spark.getContext('2d');
+function drawSpark(){
+  const w=spark.width=spark.clientWidth*devicePixelRatio, h=spark.height=spark.clientHeight*devicePixelRatio;
+  sx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  const W=spark.clientWidth,H=spark.clientHeight; sx.clearRect(0,0,W,H);
+  if(sparkHist.length<2) return;
+  const mx=Math.max(80,...sparkHist);
+  sx.strokeStyle='#4affd4'; sx.lineWidth=1.4; sx.beginPath();
+  sparkHist.forEach((v,i)=>{const x=i/(sparkHist.length-1)*W, y=H-(v/mx)*H*0.92-2; i?sx.lineTo(x,y):sx.moveTo(x,y);});
+  sx.stroke();
+  sx.fillStyle='rgba(74,255,212,0.10)'; sx.lineTo(W,H); sx.lineTo(0,H); sx.closePath(); sx.fill();
+}
+
+// ---------- render ----------
+let lastT=performance.now(), fps=60;
+function loop(now){
+  const dt=Math.max(1e-4,(now-lastT)/1000); lastT=now; fps=fps*0.9+(1/dt)*0.1;
+  document.getElementById('fps').textContent=fps.toFixed(0)+' fps';
+  if(last){
+    const f=last.fly, d=last.droplet, b=last.brain;
+    fly.position.set(f.x,f.z,f.y);
+    fly.rotation.y = -f.heading;                     // heading about the up-axis
+    // wings flap faster when moving
+    const flap=Math.sin(now*0.05*(6+f.speed*30));
+    fly.userData.wings.forEach(w=>w.p.rotation.x=flap*w.s*0.6);
+    // proboscis + body glow while feeding
+    const feeding=f.mode==='feed';
+    fly.userData.prob.visible=feeding;
+    fly.userData.body.material.emissive.setHex(feeding?0xffb020:(f.mode==='home'?0x223a36:0x1a0808));
+    fly.userData.body.material.emissiveIntensity=feeding?0.9:0.35;
+    // trail
+    trailHist.unshift([f.x,f.z,f.y]); if(trailHist.length>TRAIL) trailHist.pop();
+    for(let i=0;i<trailHist.length;i++) tGeo.attributes.position.setXYZ(i,...trailHist[i]);
+    tGeo.attributes.position.needsUpdate=true; tGeo.setDrawRange(0,trailHist.length); tGeo.computeBoundingSphere();
+
+    droplet.position.set(d.x,d.z,d.y);
+    const pulse=1+Math.sin(now*0.004)*0.12;
+    droplet.userData.ring.scale.setScalar(pulse);
+    droplet.userData.core.scale.set(1,0.7,1).multiplyScalar(0.5+0.5*(d.charge||0)+0.001);
+    droplet.userData.glow.material.opacity=0.08+0.12*(d.charge||0);
+
+    // camera gently frames fly + droplet
+    const mid=new THREE.Vector3((f.x+d.x)/2,0,(f.y+d.y)/2);
+    controls.target.lerp(mid,0.04);
+
+    // HUD
+    const dist=Math.hypot(d.x-f.x,d.y-f.y);
+    const ov=document.getElementById('ovMode'); ov.textContent=f.mode.toUpperCase();
+    ov.className='badge mode '+f.mode;
+    document.getElementById('ovTime').textContent=(last.bio_time||0).toFixed(1);
+    document.getElementById('ovFeeds').textContent=last.total_feeds||0;
+    document.getElementById('ovDist').textContent=dist.toFixed(2);
+    document.getElementById('rt').textContent=(last.wall_ratio||0).toFixed(2);
+
+    // panels
+    if(b){
+      const mn9=b.mn9_rate||0, thr=b.feed_thresh||12;
+      setMeter('mMn9',mn9,120); document.getElementById('vMn9').textContent=mn9.toFixed(0)+' Hz';
+      document.getElementById('mMn9Thr').style.left=Math.min(100,thr/120*100)+'%';
+      setMeter('mSug',b.sugar_drive_hz||0,150); document.getElementById('vDrive').textContent=(b.sugar_drive_hz||0).toFixed(0)+' Hz';
+      document.getElementById('vGrn').textContent=(b.sugar_rate||0).toFixed(0)+' Hz';
+      document.getElementById('vActive').textContent=(b.active||0).toLocaleString();
+      document.getElementById('vMean').textContent=(b.mean_rate||0).toFixed(2)+' Hz';
+      document.getElementById('vSyn').textContent=(b.n_synapses||0).toLocaleString();
+    }
+    setMeter('mEn',f.energy*100,100); document.getElementById('vEn').textContent=(f.energy||0).toFixed(2);
+  }
+  drawSpark();
+  controls.update();
+  renderer.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+function setMeter(id,v,max){ document.getElementById(id).style.width=Math.max(0,Math.min(100,v/max*100))+'%'; }
+requestAnimationFrame(loop);
+
+// ---------- resize ----------
+function resize(){ const m=document.querySelector('main'),w=m.clientWidth,h=m.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); new ResizeObserver(resize).observe(document.querySelector('main')); resize();
+
+// ---------- log ----------
+const logEl=document.getElementById('log');
+function logLine(html,cls){ const d=document.createElement('div'); if(cls)d.className=cls;
+  const ts=new Date().toTimeString().slice(0,8);
+  d.innerHTML=`<span style="color:#3f4458">[${ts}]</span> ${html}`;
+  logEl.appendChild(d); while(logEl.children.length>60) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop=logEl.scrollHeight; }
+logLine('viewer booted · awaiting backend','hi');
+
+// ---------- controls ----------
+document.getElementById('btnRun').onclick   = ()=>send({op:'run'});
+document.getElementById('btnPause').onclick = ()=>send({op:'pause'});
+document.getElementById('btnReset').onclick = ()=>send({op:'reset'});
+</script>
+</body>
+</html>

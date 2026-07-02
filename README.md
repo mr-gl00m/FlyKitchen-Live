@@ -1,101 +1,143 @@
-# FLYKITCHEN-LIVE · Python backend + browser viewer
+# FLY-KITCHEN
 
-MuJoCo physics + vectorized LIF spiking brains + genetic algorithm, streamed live to a browser viewer over WebSocket.
+Put a real, mapped fruit-fly brain inside a physics sim and watch it react to the world.
 
-A population of flies with recurrent spiking-neuron brains learns to survive in a kitchen (eat the apple, huddle in the stove's warm zone, or feed at the trash) with nothing but evolution over synaptic weights. No behavioral rules anywhere.
+There are two things in this repo, and they are not the same:
 
-## What this is
+| | what drives the fly | is it the real fly brain? |
+|---|---|---|
+| **`fly_live.py`** | the FlyWire v783 connectome: 138,639 real neurons, 15 M real synapses | **yes** |
+| **`train_fly.py`** | a small random LIF net evolved by a genetic algorithm | no |
 
-* **`train_fly.py`**: headless Python trainer. Builds a MuJoCo kitchen, runs a population of flies with LIF brains, evolves weights with tournament GA, broadcasts state at 30 Hz.
-* **`fly-kitchen-live.html`**: pure three.js viewer. No physics, no brain. Connects to `ws://localhost:8765` and renders whatever Python sends. Parameter sliders and buttons round-trip back to Python.
-* **`tests/*.json`**: exported champion brains, cross-compatible with the standalone JS sim in `archive/fly-kitchen.html`.
-* **`archive/`**: earlier standalone browser iterations (`fly-evolve.html`, `fly-kitchen.html`). Self-contained, kept for reference.
+If you are here for "does the mapped fly brain work when you embody it," that is `fly_live.py`.
 
-The brain: each fly is a recurrent population of leaky integrate-and-fire neurons. Three motor neurons are read **bipolar**: each one's firing rate, centered, drives thrust on one world axis (±x, ±y, ±z). Direction comes from how the random-initialized weights bias each neuron, not from explicit rules.
+## The mapped brain, embodied (`fly_live.py`)
+
+The FlyWire connectome (in `fly_brain_local/`) is a wiring diagram of an entire adult
+Drosophila brain, from Shiu et al., *A leaky integrate-and-fire computational model based on
+the connectome of the entire adult Drosophila brain*. Their headline validated result: drive
+the sugar-sensing gustatory neurons and the network routes that signal, through the
+subesophageal zone, to **MN9, the proboscis motor neuron**. The fly "decides" to extend its
+proboscis and feed. They checked it against live flies.
+
+`fly_live.py` puts that brain in a closed sensorimotor loop with a MuJoCo body. Every control tick:
+
+1. **sense** the sim measures how near the fly is to a sugar droplet
+2. **drive** that nearness sets the Poisson firing rate of the real sugar-sensing neurons
+3. **think** the connectome steps forward; the signal cascades sugar → SEZ → MN9
+4. **act** MN9's firing rate triggers feeding; the body steers toward the droplet and eats
+
+No genetic algorithm, no behavioral rules. When you watch the fly home in on sugar and feed,
+you are watching a real fly brain react to a virtual world through the same circuit a real fly
+uses.
+
+### What is biology and what is a bridge
+
+Kept honest, because it matters:
+
+* **sugar neurons → ... → MN9** is the real mapped connectome, unaltered. This is the science.
+* **droplet nearness → sugar-neuron firing rate** is a bridge: the sim's "how much sugar is here."
+* **finding the droplet** (locomotion) is a bridge, not the connectome. The v783 map is
+  brain-only (no ventral nerve cord), so leg and wing output is not in the data. The fly walks
+  by tropotaxis: two virtual taste antennae, steer toward the stronger side. The connectome's
+  job in the loop is the sensorimotor decision, sugar to proboscis, and that part is real.
 
 ## Setup
 
-Uses [uv](https://docs.astral.sh/uv/). Once per machine:
+Uses [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync          # creates .venv from pyproject.toml (mujoco, numpy, websockets)
+uv sync
 ```
 
-Sanity check:
+### Connectome data
+
+The big connectivity file `Connectivity_783.parquet` (~97 MB) is **not in this repo**, because it
+is over GitHub's file-size limit. `Completeness_783.csv` and `sez_neurons.pickle` are included; you
+only need to fetch the one parquet. See
+[`fly_brain_local/fly_brain/CONNECTIVITY_DATA.md`](fly_brain_local/fly_brain/CONNECTIVITY_DATA.md)
+for where to get it, then drop it into `fly_brain_local/fly_brain/`.
+
+Bake the connectome into a fast cache. Once per machine, takes a few seconds, writes ~130 MB
+to `cache/` (gitignored):
 
 ```bash
-uv run python -c "import mujoco, numpy, websockets; print('ok')"
+uv run build_connectome.py
 ```
 
-## Run
-
-Two pieces, the trainer and the viewer:
+Sanity-check that the port is faithful. This stimulates the sugar neurons and confirms MN9
+fires, reproducing the paper's result, and benchmarks the stepper:
 
 ```bash
-uv run train_fly.py
+uv run validate_connectome.py
+# PASS: sugar drives MN9 (0.00 -> 94.41 Hz). The mapped pathway fires as in the paper.
+# [speed] ~1.2x biological realtime at dt=1.0ms
 ```
 
-You'll see:
+## Run the live fly
 
-```
-[init] pop=20 N=60 timestep=0.002 trial=20.0
-[ws] starting server on ws://localhost:8765
-[viewer] open fly-kitchen-live.html in a browser
-```
-
-Then **open `fly-kitchen-live.html` in a browser** (double-click, or drag into Chrome/Edge/Firefox). The `DISCONNECTED` banner switches to `CONNECTED` within a second.
-
-Click **Run**. Evolution starts. Generations advance in the Python terminal every few seconds (at 5× sim-speed default, a 20-second trial takes ~4 wall-clock seconds).
-
-## Controls
-
-Everything on the left panel sends live commands to Python:
-
-* **Run / Pause / Skip Gen / Reset**: trainer control
-* **Population / Mutation Rate / Mut Strength / Trial / Sim Speed**: GA parameters, live-editable
-* **Gravity**: world physics
-* **Stove On**: toggle the burner (off = neither burns nor warms)
-* **Trash Freshness**: 0 (empty) to 3 (foul). Higher = stronger scent + more energy per visit
-* **Export ★**: saves the current leader brain to `tests/flykitchen-brain-NXX-genYY-fitZZ.json`
-
-## What to expect
-
-* **First ~5 generations**: flies drift, bonk walls, starve or burn. Mean survival ~2 to 4 s. Best fitness ~3 to 8.
-* **Gen 10 to 30**: some lineages discover warmth (stove warm zone, 12 to 40 cm from the burner), which sustains energy and dodges the lethal radius. Fitness climbs past ~12.
-* **Gen 30 to 80**: apple-biting or trash-feeding behaviors emerge. Fitness past ~20 to 30.
-* **Later**: one dominant strategy locks in (apple eating, trash huddling, or warmth hugging), depending on which evolution finds first.
-
-Per-generation breakdown in the Python terminal:
-
-```
-[gen 23] best=24.17 mean=11.84 allTime=28.91 bites=14 trash=3 burn=5
+```bash
+uv run fly_live.py                # serves the viewer on ws://localhost:8766
+uv run fly_live.py --headless     # no browser; prints the loop to the terminal
 ```
 
-## Troubleshooting
+Then open **`fly-live.html`** in a browser (double-click, or drag into Chrome/Edge/Firefox) and
+click **Run**. The panel shows the MN9 proboscis meter, the sugar drive into the connectome, how
+many of the 138,639 neurons are active, and an event log of every feed. The fly wanders, catches
+the scent, homes in, and MN9 fires as it eats.
 
-* **Viewer shows DISCONNECTED forever**: check the Python terminal shows `[ws] starting server on ws://localhost:8765`. Windows firewall may block localhost; allow it.
-* **`ModuleNotFoundError`**: run through `uv run` so the project env is active.
-* **`Module 'websockets' has no attribute 'serve'`**: old websockets. `uv sync` pulls a current version.
-* **Training feels slow**: raise the Sim Speed slider (up to 40×). The backend can simulate 100× realtime with 20 flies.
-
-## Layout
+Headless is the fastest way to confirm it works without a browser:
 
 ```
-proj_fly_kitchen/
-├── train_fly.py              ← run this in Python
-├── fly-kitchen-live.html     ← open this in a browser (talks to train_fly.py)
-├── pyproject.toml            ← uv-managed deps
-├── tests/
-│   └── *.json                ← exported champion brains (cross-compatible)
-└── archive/
-    ├── fly-kitchen.html      ← standalone JS sim (works on its own)
-    └── fly-evolve.html       ← older, simpler JS version
+bio_t   mode  dist  drive    MN9 active energy  feeds
+  3.0   home  0.32  115.9   65.4    325   0.94  0
+  4.0   feed  0.17  138.2  100.6    351   1.00  0   <FEED
+  ...
+[done] 70s biological in 73s wall (0.96x realtime); 10 droplets eaten
+```
+
+The whole connectome runs at roughly real time on CPU (the near-silent baseline makes the
+sparse synaptic step cheap; it only lights up when the fly senses food).
+
+## The GA experiment (`train_fly.py`)
+
+The original piece: a population of flies with *random* recurrent LIF brains learns to survive a
+kitchen (eat the apple, huddle in the stove's warm zone, feed at the trash) by evolution over
+synaptic weights alone. This is a nice emergence demo, but the brains are toys, not the mapped
+connectome. Kept because it is fun and self-contained.
+
+```bash
+uv run train_fly.py               # serves the GA viewer on ws://localhost:8765
+```
+
+Open `fly-kitchen-live.html`, click Run. Details of the GA, the kitchen, and the controls are the
+same as before; see the code. Champion brains export to `tests/*.json`, cross-compatible with the
+standalone JS sim in `archive/fly-kitchen.html`.
+
+## Files
+
+```
+fly_live.py            ← embody the real connectome (run this)
+fly-live.html          ← viewer for fly_live.py  (ws://localhost:8766)
+connectome_brain.py    ← the mapped brain as a live LIF stepper
+build_connectome.py    ← one-time: bake FlyWire v783 into cache/
+validate_connectome.py ← proves the port reproduces sugar → MN9
+
+train_fly.py           ← the older GA experiment (random brains)
+fly-kitchen-live.html  ← viewer for train_fly.py (ws://localhost:8765)
+
+fly_brain_local/       ← the FlyWire v783 connectome data + the paper's Brian2 model
+archive/               ← earlier standalone browser iterations
 ```
 
 ## Extending
 
-* **Load JS-run brains**: the JSONs from `archive/fly-kitchen.html` share the same shape; Python can read them via `LIFPopulation.load_individual_json` if wired up as an import command.
-* **Better optimizer**: swap the tournament GA in `Trainer.finalize_generation` for CMA-ES (`uv add cma`) once the architecture is stable.
+* **A different behavior**: the sugar → MN9 pathway is just the validated one. Any neuron set with
+  a known FlyWire ID can be a sensory input (`ConnectomeBrain.set_drive`) or a motor readout
+  (`ConnectomeBrain.rate_of`). `cache/meta_783.json` already resolves 100+ named SEZ groups.
+* **Full biophysics**: `connectome_brain.py` reproduces the paper's LIF dynamics in NumPy/scipy so
+  it can step inside a live loop. For offline batch experiments the paper's Brian2 model is in
+  `fly_brain_local/fly_brain/model.py`.
 
 ## License
 
